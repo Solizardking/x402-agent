@@ -299,6 +299,370 @@ class BirdeyeService {
       highRiskCount: analyses.filter(a => a.riskLevel === 'HIGH' || a.riskLevel === 'VERY_HIGH').length
     };
   }
+
+  // ==================== PRICE APIs ====================
+
+  /**
+   * Get single token price
+   */
+  async getPrice(address, options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/price`, {
+        params: {
+          address,
+          check_liquidity: options.checkLiquidity,
+          include_liquidity: options.includeLiquidity !== false,
+          ui_amount_mode: options.uiAmountMode || 'raw'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye price error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get multiple token prices (GET)
+   */
+  async getMultiplePrices(addresses, options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/multi_price`, {
+        params: {
+          list_address: Array.isArray(addresses) ? addresses.join(',') : addresses,
+          check_liquidity: options.checkLiquidity,
+          include_liquidity: options.includeLiquidity !== false,
+          ui_amount_mode: options.uiAmountMode || 'raw'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye multiple prices error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get multiple token prices (POST)
+   */
+  async getMultiplePricesPost(addresses, options = {}) {
+    try {
+      const response = await axios.post(
+        `${this.apiUrl}/defi/multi_price`,
+        {
+          list_address: Array.isArray(addresses) ? addresses.join(',') : addresses
+        },
+        {
+          params: {
+            check_liquidity: options.checkLiquidity,
+            include_liquidity: options.includeLiquidity !== false,
+            ui_amount_mode: options.uiAmountMode || 'raw'
+          },
+          headers: { ...this.headers, 'content-type': 'application/json' }
+        }
+      );
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye multiple prices POST error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  // ==================== TRADES APIs ====================
+
+  /**
+   * Get token trades
+   */
+  async getTokenTrades(address, options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/txs/token`, {
+        params: {
+          address,
+          offset: options.offset || 0,
+          limit: options.limit || 50,
+          tx_type: options.txType || 'swap',
+          sort_type: options.sortType || 'desc',
+          ui_amount_mode: options.uiAmountMode || 'scaled'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye token trades error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get pair trades
+   */
+  async getPairTrades(address, options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/txs/pair`, {
+        params: {
+          address,
+          offset: options.offset || 0,
+          limit: options.limit || 50,
+          tx_type: options.txType || 'swap',
+          sort_type: options.sortType || 'desc',
+          ui_amount_mode: options.uiAmountMode || 'scaled'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye pair trades error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get token trades with time filter
+   */
+  async getTokenTradesByTime(address, options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/txs/token/seek_by_time`, {
+        params: {
+          address,
+          offset: options.offset || 0,
+          limit: options.limit || 100,
+          tx_type: options.txType || 'swap',
+          before_time: options.beforeTime,
+          after_time: options.afterTime,
+          ui_amount_mode: options.uiAmountMode || 'scaled'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye token trades by time error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get pair trades with time filter
+   */
+  async getPairTradesByTime(address, options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/txs/pair/seek_by_time`, {
+        params: {
+          address,
+          offset: options.offset || 0,
+          limit: options.limit || 50,
+          tx_type: options.txType || 'swap',
+          before_time: options.beforeTime,
+          after_time: options.afterTime,
+          ui_amount_mode: options.uiAmountMode || 'scaled'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye pair trades by time error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get all trades (V3)
+   */
+  async getAllTradesV3(options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/v3/txs`, {
+        params: {
+          offset: options.offset || 0,
+          limit: options.limit || 100,
+          sort_by: options.sortBy || 'block_unix_time',
+          sort_type: options.sortType || 'desc',
+          tx_type: options.txType || 'swap',
+          source: options.source,
+          owner: options.owner,
+          pool_id: options.poolId,
+          before_time: options.beforeTime,
+          after_time: options.afterTime,
+          before_block_number: options.beforeBlockNumber,
+          after_block_number: options.afterBlockNumber,
+          ui_amount_mode: options.uiAmountMode || 'scaled'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye all trades V3 error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get token trades (V3)
+   */
+  async getTokenTradesV3(address, options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/v3/token/txs`, {
+        params: {
+          address,
+          offset: options.offset || 0,
+          limit: options.limit || 100,
+          sort_by: options.sortBy || 'block_unix_time',
+          sort_type: options.sortType || 'desc',
+          tx_type: options.txType || 'swap',
+          source: options.source,
+          owner: options.owner,
+          pool_id: options.poolId,
+          before_time: options.beforeTime,
+          after_time: options.afterTime,
+          ui_amount_mode: options.uiAmountMode || 'scaled'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye token trades V3 error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get recent trades (V3)
+   */
+  async getRecentTradesV3(options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/v3/txs/recent`, {
+        params: {
+          offset: options.offset || 0,
+          limit: options.limit || 100,
+          tx_type: options.txType || 'swap',
+          owner: options.owner,
+          before_time: options.beforeTime,
+          after_time: options.afterTime,
+          ui_amount_mode: options.uiAmountMode || 'scaled'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye recent trades V3 error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  // ==================== OHLCV APIs ====================
+
+  /**
+   * Get OHLCV data
+   */
+  async getOHLCV(address, type, timeFrom, timeTo, options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/ohlcv`, {
+        params: {
+          address,
+          type,
+          time_from: timeFrom,
+          time_to: timeTo,
+          currency: options.currency || 'usd',
+          ui_amount_mode: options.uiAmountMode || 'raw'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye OHLCV error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get OHLCV for pair
+   */
+  async getOHLCVPair(address, type, timeFrom, timeTo) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/ohlcv/pair`, {
+        params: {
+          address,
+          type,
+          time_from: timeFrom,
+          time_to: timeTo
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye OHLCV pair error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get OHLCV base/quote
+   */
+  async getOHLCVBaseQuote(baseAddress, quoteAddress, type, timeFrom, timeTo, options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/ohlcv/base_quote`, {
+        params: {
+          base_address: baseAddress,
+          quote_address: quoteAddress,
+          type,
+          time_from: timeFrom,
+          time_to: timeTo,
+          ui_amount_mode: options.uiAmountMode || 'raw'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye OHLCV base/quote error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get OHLCV V3
+   */
+  async getOHLCVV3(address, type, timeFrom, timeTo, options = {}) {
+    try {
+      const response = await axios.get(`${this.apiUrl}/defi/v3/ohlcv`, {
+        params: {
+          address,
+          type,
+          time_from: timeFrom,
+          time_to: timeTo,
+          currency: options.currency || 'usd',
+          ui_amount_mode: options.uiAmountMode || 'raw'
+        },
+        headers: this.headers
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error('Birdeye OHLCV V3 error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Get comprehensive memecoin data for X402 agent
+   */
+  async getComprehensiveMemeData(address) {
+    try {
+      const [price, trades, ohlcv24h] = await Promise.allSettled([
+        this.getPrice(address, { includeLiquidity: true }),
+        this.getTokenTradesV3(address, { limit: 50 }),
+        this.getOHLCVV3(address, '1h', Math.floor(Date.now() / 1000) - 86400, Math.floor(Date.now() / 1000))
+      ]);
+
+      return {
+        price: price.status === 'fulfilled' ? price.value : null,
+        recentTrades: trades.status === 'fulfilled' ? trades.value : null,
+        ohlcv24h: ohlcv24h.status === 'fulfilled' ? ohlcv24h.value : null,
+        timestamp: Date.now()
+      };
+    } catch (error) {
+      console.error('Comprehensive meme data error:', error);
+      throw error;
+    }
+  }
 }
 
 module.exports = new BirdeyeService();

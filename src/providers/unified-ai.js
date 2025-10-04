@@ -4,6 +4,7 @@ const { OpenAI } = require('openai');
 const Anthropic = require('@anthropic-ai/sdk');
 const { GoogleGenAI } = require('@google/genai');
 const config = require('../config');
+const { getX402Knowledge, getX402PromptContext } = require('../knowledge/x402-protocol');
 
 class X402UnifiedAgent {
   constructor() {
@@ -19,9 +20,11 @@ class X402UnifiedAgent {
     // Cloudflare AI Gateway
     this.cloudflare = cloudflareAI;
 
-    // X402 Agent identity
+    // X402 Agent identity and knowledge
     this.agentName = 'X402 Solana Agent';
     this.agentVersion = '1.0.0';
+    this.knowledge = getX402Knowledge();
+    this.knowledgeContext = getX402PromptContext();
   }
 
   /**
@@ -309,14 +312,41 @@ class X402UnifiedAgent {
   }
 
   /**
-   * Format prompt with X402 agent context
+   * Format prompt with X402 agent context and knowledge
    */
   formatX402Prompt(prompt) {
     return `You are the X402 Solana Agent, an AI assistant for the X402 protocol on Solana.
-X402 Token: 6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump
-Your role is to assist with Solana blockchain operations, trading, and Web3 payments.
+
+${this.knowledgeContext}
+
+Your role is to assist with:
+• Solana blockchain operations and payments
+• X402 protocol implementation and usage
+• Autonomous agent-to-agent payments
+• Trading and DeFi on Solana
+• Web3 payments and micropayments
 
 ${prompt}`;
+  }
+
+  /**
+   * Get specific X402 knowledge
+   */
+  getKnowledge(category) {
+    return getX402Knowledge(category);
+  }
+
+  /**
+   * Answer questions about X402 protocol
+   */
+  async answerX402Question(question) {
+    const enhancedPrompt = `${this.formatX402Prompt('')}
+
+Question about X402 Protocol: ${question}
+
+Please provide a detailed, accurate answer based on the X402 protocol knowledge provided above.`;
+
+    return await this.deepThinkingTask(enhancedPrompt);
   }
 
   /**

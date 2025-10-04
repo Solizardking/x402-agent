@@ -308,6 +308,89 @@ app.get('/pumpfun/search', async (req, res) => {
   }
 });
 
+// ============ BIRDEYE MEMECOIN DATA ROUTES ============
+
+// Get token price
+app.get('/birdeye/price/:address', async (req, res) => {
+  try {
+    const price = await birdeyeService.getPrice(req.params.address, {
+      includeLiquidity: req.query.include_liquidity !== 'false'
+    });
+    res.json(price);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get multiple token prices
+app.get('/birdeye/prices', async (req, res) => {
+  try {
+    const { addresses } = req.query;
+    if (!addresses) {
+      return res.status(400).json({ error: 'addresses parameter required' });
+    }
+    const prices = await birdeyeService.getMultiplePrices(addresses);
+    res.json(prices);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get token trades
+app.get('/birdeye/trades/:address', async (req, res) => {
+  try {
+    const trades = await birdeyeService.getTokenTradesV3(req.params.address, {
+      limit: parseInt(req.query.limit) || 50,
+      offset: parseInt(req.query.offset) || 0
+    });
+    res.json(trades);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get recent trades
+app.get('/birdeye/trades/recent', async (req, res) => {
+  try {
+    const trades = await birdeyeService.getRecentTradesV3({
+      limit: parseInt(req.query.limit) || 100
+    });
+    res.json(trades);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get OHLCV data
+app.get('/birdeye/ohlcv/:address', async (req, res) => {
+  try {
+    const { type, time_from, time_to } = req.query;
+    if (!type || !time_from || !time_to) {
+      return res.status(400).json({ error: 'type, time_from, and time_to required' });
+    }
+    const ohlcv = await birdeyeService.getOHLCVV3(
+      req.params.address,
+      type,
+      parseInt(time_from),
+      parseInt(time_to),
+      { currency: req.query.currency || 'usd' }
+    );
+    res.json(ohlcv);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get comprehensive meme data
+app.get('/birdeye/meme/:address', async (req, res) => {
+  try {
+    const data = await birdeyeService.getComprehensiveMemeData(req.params.address);
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // ============ TRADING ROUTES ============
 
 // Get quote
@@ -458,6 +541,43 @@ app.get('/solana/transactions/:address', async (req, res) => {
     const limit = parseInt(req.query.limit) || 10;
     const transactions = await solanaService.getRecentTransactions(req.params.address, limit);
     res.json({ address: req.params.address, transactions });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ X402 KNOWLEDGE ROUTES ============
+
+// Get X402 protocol knowledge
+app.get('/x402/knowledge', async (req, res) => {
+  try {
+    const category = req.query.category;
+    const knowledge = unifiedAI.getKnowledge(category);
+    res.json(knowledge);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Ask X402 Agent a question
+app.post('/x402/ask', async (req, res) => {
+  try {
+    const { question } = req.body;
+    if (!question) {
+      return res.status(400).json({ error: 'Question is required' });
+    }
+    const answer = await unifiedAI.answerX402Question(question);
+    res.json({ question, answer });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get X402 protocol context
+app.get('/x402/context', async (req, res) => {
+  try {
+    const context = unifiedAI.knowledgeContext;
+    res.json({ context });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
