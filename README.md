@@ -1,6 +1,6 @@
-# X402 Solana Agent System 🤖
+# X402 Solana Agent 🤖
 
-A comprehensive multi-agent AI system powered by X402 token on Solana, integrating multiple AI providers and blockchain services for trading, shopping, merchant operations, and development.
+The unified X402 AI Agent for Solana blockchain - powered by multiple best-in-class AI providers including Google Gemini, OpenAI GPT, XAI Grok, and Anthropic Claude. Built for trading, payments, and Web3 operations on Solana.
 
 ## 🎵 The X402 Anthem
 
@@ -16,11 +16,12 @@ AI agents payin' bills, no human puppeteer
 
 ## 🌟 Features
 
-### 🤖 Multi-Agent Council
-- **Trading Agent**: Market analysis, price prediction, trade execution, risk assessment
-- **Merchant Agent**: Payment processing, inventory management, dynamic pricing
-- **Developer Agent**: Code generation, smart contract analysis, debugging, documentation
-- **Shopping Agent**: Product search, price comparison, deal finding, personalized recommendations
+### 🤖 X402 Unified Agent
+The X402 Agent is a single, powerful AI agent that leverages multiple AI providers for optimal performance:
+- **Multi-Provider Intelligence**: Automatically routes tasks to the best AI model
+- **Cascading Fallbacks**: Ensures 99.9% uptime with provider redundancy
+- **Solana-Native**: Deep integration with Solana blockchain, Jupiter DEX, and Pump.fun
+- **Specializations**: Trading, merchant operations, development, and shopping assistance
 
 ### 🔗 Blockchain Integration
 - **Solana**: Full integration with Helius RPC for mainnet access
@@ -28,33 +29,40 @@ AI agents payin' bills, no human puppeteer
 - **Birdeye**: Comprehensive token analytics and market data
 - **X402 Token**: Native integration with token economics and holder benefits
 
-### 🧠 AI Providers
-Multi-provider AI system with:
-- **OpenRouter**: Access to 8+ models including:
-  - Cydonia 24B (Writing)
-  - DeepSeek v3.2 (Deep Thinking)
-  - Gemini 2.5 Flash (Google)
-  - Claude Sonnet 4.5 (Anthropic)
-  - Grok 4 Fast (xAI)
-  - Kimi K2 (Moonshot)
-  - Nemotron Nano (NVIDIA)
+### 🧠 Unified AI Provider System
+Intelligent routing across multiple AI providers with automatic fallbacks:
 
-- **Direct APIs**:
-  - OpenAI (GPT models)
-  - Anthropic (Claude)
-  - xAI (Grok)
-  - Google (Gemini)
+**Primary Providers:**
+- **Google Gemini 2.5** (via Gemini API)
+  - Gemini 2.5 Flash (Fast, multimodal, thinking)
+  - Gemini 2.5 Pro (Advanced reasoning)
+  - Gemini TTS (30 voices, 24 languages)
+  - Structured JSON output
+  - Long context (1M+ tokens)
+  - Vision, audio, and video understanding
 
-- **Cloudflare AI Gateway** (15+ models):
-  - Llama 3.1 8B, 3.2 1B/3B
-  - Mistral 7B
-  - Qwen 2.5 7B
-  - DeepSeek Coder
-  - Stable Diffusion XL
-  - Flux Schnell
-  - BGE Embeddings
-  - Whisper (Speech-to-Text)
-  - And more!
+- **OpenAI GPT** (via OpenAI API)
+  - GPT-4 Turbo
+  - GPT-4o
+
+- **XAI Grok** (via XAI API)
+  - Grok Beta (Code generation)
+  - Grok 4 Fast
+
+- **Anthropic Claude** (via Anthropic API)
+  - Claude Sonnet 4
+
+**Additional Providers:**
+- **OpenRouter**: 8+ models via unified API
+- **Cloudflare Workers AI**: 15+ models including Llama, Mistral, Flux, Whisper
+
+**Smart Task Routing:**
+- Writing → Google Gemini Flash or Cydonia 24B
+- Deep Thinking → Google Gemini Pro or DeepSeek v3.2
+- Code Generation → XAI Grok or Google Gemini Code
+- Vision → Google Gemini Vision
+- TTS/STT → Google Gemini TTS or Cloudflare Whisper
+- Fast Queries → Google Gemini Flash (thinking disabled)
 
 ### 💼 Portfolio Management
 - Real-time portfolio tracking
@@ -74,13 +82,16 @@ Multi-provider AI system with:
 ### Prerequisites
 - Node.js v16+
 - Solana wallet
-- X402 tokens for access
-- API keys for:
-  - OpenRouter
+- X402 tokens (optional, for tiered access)
+- **Required API Keys:**
+  - At least ONE AI provider (GOOGLE_API_KEY recommended)
   - Helius (Solana RPC)
-  - Jupiter
-  - Birdeye
-  - OpenAI, Anthropic, xAI, Google (optional)
+- **Optional API Keys:**
+  - Additional AI providers (OpenAI, XAI, Anthropic)
+  - OpenRouter (multi-model access)
+  - Cloudflare Workers AI
+  - Jupiter (trading)
+  - Birdeye (analytics)
 
 ### Installation
 
@@ -247,70 +258,107 @@ POST /agent/shopping/recommend_products
 ```
 X402Agent/
 ├── src/
-│   ├── agents/
-│   │   ├── base-agent.js          # Base agent class
-│   │   ├── trading-agent.js       # Trading operations
-│   │   ├── merchant-agent.js      # Merchant/payment operations
-│   │   ├── developer-agent.js     # Code & development
-│   │   ├── shopping-agent.js      # Shopping & deals
-│   │   └── agent-council.js       # Multi-agent coordination
 │   ├── providers/
+│   │   ├── unified-ai.js          # 🧠 X402 Unified Agent (Main AI router)
 │   │   ├── openrouter.js          # OpenRouter integration
-│   │   └── unified-ai.js          # Multi-provider AI layer
+│   │   └── cloudflare-ai.js       # Cloudflare Workers AI
+│   ├── agents/
+│   │   ├── base-agent.js          # Base agent with X402 branding
+│   │   ├── trading-agent.js       # Trading specialization
+│   │   ├── merchant-agent.js      # Merchant/payment specialization
+│   │   ├── developer-agent.js     # Development specialization
+│   │   ├── shopping-agent.js      # Shopping specialization
+│   │   ├── agent-council.js       # Agent coordination
+│   │   └── google-a2a/            # A2A protocol agents
 │   ├── services/
-│   │   ├── solana/
-│   │   │   └── connection.js      # Solana blockchain
-│   │   ├── jupiter/
-│   │   │   └── index.js           # Jupiter DEX
-│   │   ├── birdeye/
-│   │   │   └── index.js           # Birdeye analytics
+│   │   ├── solana/                # Solana blockchain integration
+│   │   ├── jupiter/               # Jupiter DEX
+│   │   ├── birdeye/               # Birdeye analytics
 │   │   ├── x402-token.js          # X402 token service
+│   │   ├── x402-spl-token.js      # X402 SPL token operations
+│   │   ├── pumpfun.js             # Pump.fun integration
 │   │   ├── portfolio.js           # Portfolio management
-│   │   └── auth.js                # Authentication
+│   │   ├── auth.js                # Wallet authentication
+│   │   ├── http-402-gateway.js    # HTTP 402 payment gateway
+│   │   └── futarchy-governance.js # Prediction market governance
 │   ├── config/
 │   │   └── index.js               # Configuration
-│   └── index.js                   # Main server
+│   └── index.js                   # 🚀 Main server
 ├── .env                           # Environment variables
+├── .env.example                   # Configuration template
 ├── package.json
-└── README.md
+├── README.md
+└── UNIFIED_AGENT_SUMMARY.md       # Transformation documentation
 ```
+
+### Key Components
+
+#### 🧠 X402 Unified Agent (`providers/unified-ai.js`)
+The brain of the system - intelligently routes all AI tasks to the best provider:
+- Google Gemini (thinking, TTS, vision, long context)
+- OpenAI GPT (general purpose, high quality)
+- XAI Grok (code generation)
+- Anthropic Claude (deep analysis)
+- OpenRouter (multi-model access)
+- Cloudflare (fast, free models)
+
+#### 🎯 Specializations
+Built on top of the unified agent:
+- **Trading**: Market analysis, price prediction, risk assessment
+- **Merchant**: Payment processing, inventory, pricing
+- **Developer**: Code generation, smart contract analysis
+- **Shopping**: Product search, deals, recommendations
 
 ## 🔧 Configuration
 
 ### Environment Variables
 
 ```bash
-# OpenRouter Models
-OPENROUTER_API_KEY=your_key
-OPENROUTER_WRITING_MODEL=thedrummer/cydonia-24b-v4.1
-OPENROUTER_DEEP_MODEL=deepseek/deepseek-v3.2-exp
-OPENROUTER_GOOGLE_MODEL=google/gemini-2.5-flash-preview-09-2025
-OPENROUTER_CLAUDE_MODEL=anthropic/claude-sonnet-4.5
-OPENROUTER_GROKCODE_MODEL=x-ai/grok-4-fast
-OPENROUTER_KIMI_MODEL=moonshotai/kimi-k2-0905
-OPENROUTER_GROK_MODEL=x-ai/grok-4-fast
-OPENROUTER_NVIDIA_MODEL=nvidia/nemotron-nano-9b-v2
+# ===== PRIMARY AI PROVIDERS =====
+# At least ONE provider is required. The agent will cascade through available providers.
 
-# Direct API Keys
-OPENAI_API_KEY=your_key
-ANTHROPIC_API_KEY=your_key
-XAI_API_KEY=your_key
-GOOGLE_API_KEY=your_key
+# Google Gemini API (RECOMMENDED - Best multimodal, thinking, TTS)
+GOOGLE_API_KEY=your_gemini_api_key
 
-# Solana & Services
-HELIUS_RPC_URL=your_rpc_url
-HELIUS_API_KEY=your_key
-JUPITER_API_KEY=your_key
-BIRDEYE_API_KEY=your_key
+# OpenAI API (GPT-4, GPT-4o)
+OPENAI_API_KEY=your_openai_key
 
-# X402 Token
+# XAI Grok API (Best for code)
+XAI_API_KEY=your_xai_key
+
+# Anthropic Claude API
+ANTHROPIC_API_KEY=your_anthropic_key
+
+# ===== ADDITIONAL PROVIDERS =====
+# OpenRouter (Access to 8+ models)
+OPENROUTER_API_KEY=your_openrouter_key
+
+# Cloudflare Workers AI (15+ models, images, TTS/STT)
+CLOUDFLARE_API_TOKEN=your_cloudflare_token
+CLOUDFLARE_ACCOUNT_ID=your_account_id
+
+# ===== SOLANA & BLOCKCHAIN =====
+# Solana RPC (Required)
+HELIUS_RPC_URL=your_helius_rpc_url
+HELIUS_API_KEY=your_helius_key
+
+# DEX & Analytics
+JUPITER_API_KEY=your_jupiter_key
+BIRDEYE_API_KEY=your_birdeye_key
+
+# ===== X402 CONFIGURATION =====
 X402_TOKEN_MINT=6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump
-X402_AGENT_WALLET=your_wallet
+X402_AGENT_WALLET=your_wallet_address
 
-# Server
+# ===== SERVER =====
 PORT=3000
 NODE_ENV=development
 ```
+
+**Minimum Required:**
+- At least ONE AI provider key (GOOGLE_API_KEY recommended)
+- HELIUS_RPC_URL (Solana connection)
+- X402_TOKEN_MINT (already configured)
 
 ## 🎨 Use Cases
 

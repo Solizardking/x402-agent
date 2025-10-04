@@ -32,18 +32,19 @@ class BaseAgent {
   }
 
   /**
-   * Process task with AI
+   * Process task with AI (X402 Agent)
    */
   async think(prompt) {
     const enhancedPrompt = `
-Agent: ${this.name} (${this.type})
+X402 Agent: ${this.name} (${this.type})
+X402 Token: 6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump
 Capabilities: ${this.capabilities.join(', ')}
 Context: ${this.getContext()}
 
 Task: ${prompt}
 `;
 
-    const response = await aiProvider.agentProcess(this.type, 'analyze', {
+    const response = await aiProvider.agentProcess('x402', 'analyze', {
       prompt: enhancedPrompt
     });
 

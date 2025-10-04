@@ -1,7 +1,7 @@
 {
-  "name": "x402-solana-agent",
+  "name": "x402-agent",
   "version": "1.0.0",
-  "description": "Multi-agent AI system powered by X402 token on Solana",
+  "description": "Unified X402 AI Agent for Solana - Multi-provider intelligence system",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
@@ -24,6 +24,8 @@
   "type": "commonjs",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.65.0",
+    "@google-cloud/vertexai": "^1.10.0",
+    "@google/genai": "^0.4.0",
     "@solana/spl-token": "^0.4.14",
     "@solana/web3.js": "^1.98.4",
     "axios": "^1.12.2",
@@ -31,7 +33,8 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
-    "openai": "^6.1.0"
+    "openai": "^6.1.0",
+    "ws": "^8.18.3"
   },
   "devDependencies": {
     "nodemon": "^3.1.10"

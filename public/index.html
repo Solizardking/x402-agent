@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X402 Fund - AI Agent Investment Platform</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                        <rect width="40" height="40" rx="8" fill="url(#gradient)"/>
+                        <text x="50%" y="50%" text-anchor="middle" dy=".3em" font-size="20" font-weight="700" fill="white">X4</text>
+                        <defs>
+                            <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#8B5CF6"/>
+                                <stop offset="100%" style="stop-color:#3B82F6"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="logo-text">
+                        <h1>X402 Fund</h1>
+                        <p>AI Agent Investment Platform</p>
+                    </div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="network-status">
+                    <div class="status-indicator online"></div>
+                    <span>Solana Mainnet</span>
+                </div>
+                <button class="wallet-button" id="connectWallet">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M3 6a3 3 0 013-3h10a1 1 0 01.8 1.6L14.25 8l2.55 3.4A1 1 0 0116 13H6a1 1 0 00-1 1v3a1 1 0 11-2 0V6z" />
+                    </svg>
+                    <span>Connect Wallet</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <nav class="nav">
+                    <a href="#overview" class="nav-item active">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z" />
+                        </svg>
+                        <span>Overview</span>
+                    </a>
+                    <a href="#council" class="nav-item">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" />
+                        </svg>
+                        <span>Agent Council</span>
+                    </a>
+                    <a href="#governance" class="nav-item">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" />
+                        </svg>
+                        <span>Governance</span>
+                    </a>
+                    <a href="#portfolio" class="nav-item">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
+                            <path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Portfolio</span>
+                    </a>
+                    <a href="#analytics" class="nav-item">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z" />
+                            <path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z" />
+                        </svg>
+                        <span>Analytics</span>
+                    </a>
+                </nav>
+            </aside>
+
+            <!-- Content Area -->
+            <div class="content">
+                <!-- Stats Overview -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Total AUM</span>
+                            <span class="stat-change positive">+24.5%</span>
+                        </div>
+                        <div class="stat-value">$2.4M</div>
+                        <div class="stat-subtext">All-time high</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Sharpe Ratio</span>
+                            <span class="stat-change positive">+0.8</span>
+                        </div>
+                        <div class="stat-value">3.2</div>
+                        <div class="stat-subtext">Risk-adjusted returns</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Active Agents</span>
+                            <span class="stat-change">9/9</span>
+                        </div>
+                        <div class="stat-value">9</div>
+                        <div class="stat-subtext">All systems operational</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Win Rate</span>
+                            <span class="stat-change positive">+5.2%</span>
+                        </div>
+                        <div class="stat-value">68%</div>
+                        <div class="stat-subtext">Last 30 days</div>
+                    </div>
+                </div>
+
+                <!-- Featured Video -->
+                <div class="video-section">
+                    <h2 class="section-title">Platform Overview</h2>
+                    <div class="video-container">
+                        <div style="position: relative; padding-top: 56.25%;">
+                            <iframe
+                                src="https://customer-oh7hxjdpro3mt496.cloudflarestream.com/c53393c9e3bfe21850ba597311162bca/iframe"
+                                style="border: none; position: absolute; top: 0; left: 0; height: 100%; width: 100%; border-radius: 12px;"
+                                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+                                allowfullscreen="true"
+                            ></iframe>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Investment Council -->
+                <div class="council-section">
+                    <h2 class="section-title">Investment Council</h2>
+                    <div class="council-grid">
+                        <div class="agent-card">
+                            <div class="agent-avatar buffett"></div>
+                            <div class="agent-info">
+                                <h3>Warren Buffett</h3>
+                                <p>Value Investing</p>
+                            </div>
+                            <div class="agent-stats">
+                                <div class="agent-stat">
+                                    <span class="label">Weight</span>
+                                    <span class="value">30%</span>
+                                </div>
+                                <div class="agent-stat">
+                                    <span class="label">Avg Score</span>
+                                    <span class="value">78</span>
+                                </div>
+                            </div>
+                            <div class="agent-status online">Active</div>
+                        </div>
+
+                        <div class="agent-card">
+                            <div class="agent-avatar lynch"></div>
+                            <div class="agent-info">
+                                <h3>Peter Lynch</h3>
+                                <p>Growth Investing</p>
+                            </div>
+                            <div class="agent-stats">
+                                <div class="agent-stat">
+                                    <span class="label">Weight</span>
+                                    <span class="value">25%</span>
+                                </div>
+                                <div class="agent-stat">
+                                    <span class="label">Avg Score</span>
+                                    <span class="value">85</span>
+                                </div>
+                            </div>
+                            <div class="agent-status online">Active</div>
+                        </div>
+
+                        <div class="agent-card">
+                            <div class="agent-avatar druck"></div>
+                            <div class="agent-info">
+                                <h3>Stanley Druckenmiller</h3>
+                                <p>Macro Trading</p>
+                            </div>
+                            <div class="agent-stats">
+                                <div class="agent-stat">
+                                    <span class="label">Weight</span>
+                                    <span class="value">30%</span>
+                                </div>
+                                <div class="agent-stat">
+                                    <span class="label">Avg Score</span>
+                                    <span class="value">82</span>
+                                </div>
+                            </div>
+                            <div class="agent-status online">Active</div>
+                        </div>
+
+                        <div class="agent-card">
+                            <div class="agent-avatar munger"></div>
+                            <div class="agent-info">
+                                <h3>Charlie Munger</h3>
+                                <p>Risk Management</p>
+                            </div>
+                            <div class="agent-stats">
+                                <div class="agent-stat">
+                                    <span class="label">Weight</span>
+                                    <span class="value">15%</span>
+                                </div>
+                                <div class="agent-stat">
+                                    <span class="label">Avg Score</span>
+                                    <span class="value">72</span>
+                                </div>
+                            </div>
+                            <div class="agent-status online">Active</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Decisions -->
+                <div class="decisions-section">
+                    <h2 class="section-title">Recent Consensus Decisions</h2>
+                    <div class="decisions-list">
+                        <div class="decision-card">
+                            <div class="decision-header">
+                                <div>
+                                    <h3>$SOL Long Position</h3>
+                                    <p class="decision-time">2 hours ago</p>
+                                </div>
+                                <span class="decision-badge strong-buy">STRONG BUY</span>
+                            </div>
+                            <div class="decision-consensus">
+                                <div class="consensus-bar">
+                                    <div class="consensus-fill" style="width: 88%"></div>
+                                </div>
+                                <span class="consensus-score">88/100</span>
+                            </div>
+                            <div class="decision-votes">
+                                <span class="vote buffett">Buffett: 82</span>
+                                <span class="vote lynch">Lynch: 92</span>
+                                <span class="vote druck">Druck: 90</span>
+                                <span class="vote munger">Munger: 78</span>
+                            </div>
+                        </div>
+
+                        <div class="decision-card">
+                            <div class="decision-header">
+                                <div>
+                                    <h3>$JUP Governance Token</h3>
+                                    <p class="decision-time">5 hours ago</p>
+                                </div>
+                                <span class="decision-badge buy">BUY</span>
+                            </div>
+                            <div class="decision-consensus">
+                                <div class="consensus-bar">
+                                    <div class="consensus-fill" style="width: 74%"></div>
+                                </div>
+                                <span class="consensus-score">74/100</span>
+                            </div>
+                            <div class="decision-votes">
+                                <span class="vote buffett">Buffett: 70</span>
+                                <span class="vote lynch">Lynch: 82</span>
+                                <span class="vote druck">Druck: 75</span>
+                                <span class="vote munger">Munger: 68</span>
+                            </div>
+                        </div>
+
+                        <div class="decision-card">
+                            <div class="decision-header">
+                                <div>
+                                    <h3>Meme Coin (Rugged)</h3>
+                                    <p class="decision-time">1 day ago</p>
+                                </div>
+                                <span class="decision-badge avoid">AVOID</span>
+                            </div>
+                            <div class="decision-consensus">
+                                <div class="consensus-bar avoid">
+                                    <div class="consensus-fill" style="width: 15%"></div>
+                                </div>
+                                <span class="consensus-score">15/100</span>
+                            </div>
+                            <div class="decision-votes">
+                                <span class="vote buffett">Buffett: 10</span>
+                                <span class="vote lynch">Lynch: 20</span>
+                                <span class="vote druck">Druck: 15</span>
+                                <span class="vote munger">Munger: 5 🚩</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Governance Proposals -->
+                <div class="governance-section">
+                    <h2 class="section-title">Active Governance Proposals</h2>
+                    <div class="proposals-list">
+                        <div class="proposal-card">
+                            <div class="proposal-header">
+                                <h3>Increase Max Position Size to 12%</h3>
+                                <span class="proposal-status active">Active</span>
+                            </div>
+                            <p class="proposal-description">
+                                Increase maximum position size from 10% to 12% based on improved risk metrics and lower correlation across holdings.
+                            </p>
+                            <div class="proposal-markets">
+                                <div class="market-prediction">
+                                    <span class="market-label">If ADOPTED → AUM Growth</span>
+                                    <div class="market-bar">
+                                        <div class="market-yes" style="width: 68%">68% YES</div>
+                                        <div class="market-no" style="width: 32%">32% NO</div>
+                                    </div>
+                                </div>
+                                <div class="market-prediction">
+                                    <span class="market-label">If REJECTED → AUM Growth</span>
+                                    <div class="market-bar">
+                                        <div class="market-yes" style="width: 45%">45% YES</div>
+                                        <div class="market-no" style="width: 55%">55% NO</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="proposal-footer">
+                                <span class="time-left">4 days left</span>
+                                <button class="btn-vote">Place Bet</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/dashboard.js"></script>
+</body>
+</html>

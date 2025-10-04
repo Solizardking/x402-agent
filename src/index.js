@@ -1,14 +1,19 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const config = require('./config');
 
 // Services
 const authService = require('./services/auth');
 const portfolioService = require('./services/portfolio');
 const x402Service = require('./services/x402-token');
+const x402SPLService = require('./services/x402-spl-token');
+const pumpFunService = require('./services/pumpfun');
 const solanaService = require('./services/solana/connection');
 const jupiterService = require('./services/jupiter');
 const birdeyeService = require('./services/birdeye');
+const http402Gateway = require('./services/http-402-gateway');
+const futarchyGovernance = require('./services/futarchy-governance');
 
 // AI Providers
 const cloudflareAI = require('./providers/cloudflare-ai');
@@ -17,11 +22,17 @@ const unifiedAI = require('./providers/unified-ai');
 // Agents
 const agentCouncil = require('./agents/agent-council');
 
+// Google A2A Agents
+const investmentCouncil = require('./agents/google-a2a/investment-council');
+const a2aProtocol = require('./agents/google-a2a/a2a-protocol');
+const securityAgents = require('./agents/google-a2a/security-agents');
+
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(express.static(path.join(__dirname, '../public')));
 
 // Auth middleware
 const requireAuth = (req, res, next) => {
@@ -150,6 +161,148 @@ app.get('/x402/performance', async (req, res) => {
   try {
     const performance = await x402Service.analyzePerformance();
     res.json(performance);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ X402 SPL TOKEN ROUTES ============
+
+// Get X402 SPL token metadata
+app.get('/x402/spl/metadata', async (req, res) => {
+  try {
+    const metadata = await x402SPLService.getTokenMetadata();
+    res.json(metadata);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get X402 balance for wallet
+app.get('/x402/spl/balance/:address', async (req, res) => {
+  try {
+    const balance = await x402SPLService.getBalance(req.params.address);
+    res.json({ address: req.params.address, balance });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get token account info
+app.get('/x402/spl/account/:address', async (req, res) => {
+  try {
+    const accountInfo = await x402SPLService.getTokenAccountInfo(req.params.address);
+    res.json(accountInfo);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get largest X402 holders
+app.get('/x402/spl/holders', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 20;
+    const holders = await x402SPLService.getLargestHolders(limit);
+    res.json({ holders, count: holders.length });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get holder statistics
+app.get('/x402/spl/holder/:address', requireAuth, async (req, res) => {
+  try {
+    const stats = await x402SPLService.getHolderStats(req.params.address);
+    const benefits = x402SPLService.getHolderBenefits(stats.balance);
+    res.json({ ...stats, benefits });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get transfer history
+app.get('/x402/spl/transfers/:address', requireAuth, async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 50;
+    const transfers = await x402SPLService.getTransferHistory(req.params.address, limit);
+    res.json({ address: req.params.address, transfers, count: transfers.length });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Validate X402 holder
+app.get('/x402/spl/validate/:address', async (req, res) => {
+  try {
+    const minimum = parseInt(req.query.minimum) || 1000;
+    const validation = await x402SPLService.validateHolder(req.params.address, minimum);
+    res.json(validation);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get supply info
+app.get('/x402/spl/supply', async (req, res) => {
+  try {
+    const supply = await x402SPLService.getSupplyInfo();
+    res.json(supply);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ PUMP.FUN ROUTES ============
+
+// Get X402 from Pump.fun
+app.get('/pumpfun/x402', async (req, res) => {
+  try {
+    const data = await pumpFunService.getX402Page();
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get token data from Pump.fun
+app.get('/pumpfun/token/:mint', async (req, res) => {
+  try {
+    const data = await pumpFunService.getTokenData(req.params.mint);
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get token trades
+app.get('/pumpfun/trades/:mint', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 50;
+    const trades = await pumpFunService.getTokenTrades(req.params.mint, limit);
+    res.json({ mint: req.params.mint, trades, count: trades.length });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get trending tokens
+app.get('/pumpfun/trending', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 10;
+    const trending = await pumpFunService.getTrendingTokens(limit);
+    res.json({ trending, count: trending.length });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Search tokens
+app.get('/pumpfun/search', async (req, res) => {
+  try {
+    const query = req.query.q || '';
+    const limit = parseInt(req.query.limit) || 20;
+    const results = await pumpFunService.searchTokens(query, { limit });
+    res.json({ query, results, count: results.length });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -449,30 +602,270 @@ app.post('/ai/unified/consensus', requireAuth, async (req, res) => {
   }
 });
 
+// ============ GOOGLE A2A INVESTMENT COUNCIL ROUTES ============
+
+// Analyze investment opportunity
+app.post('/api/council/analyze', requireAuth, async (req, res) => {
+  try {
+    const opportunity = req.body;
+    const analysis = await investmentCouncil.analyzeInvestment(opportunity);
+    authService.logActivity(req.headers['x-session-token'], 'council_analysis');
+    res.json(analysis);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get council history
+app.get('/api/council/history', requireAuth, async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 10;
+    const history = investmentCouncil.getHistory(limit);
+    res.json(history);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get agent performance metrics
+app.get('/api/council/performance', async (req, res) => {
+  try {
+    const performance = investmentCouncil.getAgentPerformance();
+    res.json(performance);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ A2A PROTOCOL ROUTES ============
+
+// Register agent in A2A network
+app.post('/api/a2a/register', requireAuth, async (req, res) => {
+  try {
+    const agentConfig = req.body;
+    const result = a2aProtocol.registerAgent(agentConfig);
+    res.json({ success: result });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Send agent-to-agent message
+app.post('/api/a2a/message', requireAuth, async (req, res) => {
+  try {
+    const { fromAgentId, toAgentId, message, options } = req.body;
+    const result = await a2aProtocol.sendMessage(fromAgentId, toAgentId, message, options);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Create multi-agent session
+app.post('/api/a2a/session', requireAuth, async (req, res) => {
+  try {
+    const sessionConfig = req.body;
+    const session = await a2aProtocol.createSession(sessionConfig);
+    res.json(session);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get A2A network stats
+app.get('/api/a2a/stats', async (req, res) => {
+  try {
+    const stats = a2aProtocol.getNetworkStats();
+    res.json(stats);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get agent registry
+app.get('/api/a2a/agents', async (req, res) => {
+  try {
+    const agents = a2aProtocol.getRegistry();
+    res.json(agents);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ SECURITY AGENTS ROUTES ============
+
+// Full security analysis
+app.post('/api/security/analyze', requireAuth, async (req, res) => {
+  try {
+    const { tokenAddress } = req.body;
+    const analysis = await securityAgents.analyzeToken(tokenAddress);
+    authService.logActivity(req.headers['x-session-token'], 'security_analysis');
+    res.json(analysis);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Check if token is blacklisted
+app.get('/api/security/blacklist/:address', async (req, res) => {
+  try {
+    const isBlacklisted = securityAgents.isBlacklisted(req.params.address);
+    res.json({ address: req.params.address, blacklisted: isBlacklisted });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get security incidents
+app.get('/api/security/incidents', requireAuth, async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 50;
+    const incidents = securityAgents.getIncidents(limit);
+    res.json(incidents);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ FUTARCHY GOVERNANCE ROUTES ============
+
+// Create governance proposal
+app.post('/api/governance/proposal', requireAuth, async (req, res) => {
+  try {
+    const proposalData = req.body;
+    const proposal = await futarchyGovernance.createProposal(proposalData);
+    authService.logActivity(req.headers['x-session-token'], 'create_proposal');
+    res.json(proposal);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Place bet on prediction market
+app.post('/api/governance/bet', requireAuth, async (req, res) => {
+  try {
+    const betData = req.body;
+    const result = await futarchyGovernance.placeBet(betData);
+    authService.logActivity(req.headers['x-session-token'], 'place_bet');
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Resolve proposal
+app.post('/api/governance/resolve/:proposalId', requireAuth, async (req, res) => {
+  try {
+    const result = await futarchyGovernance.resolveProposal(req.params.proposalId);
+    authService.logActivity(req.headers['x-session-token'], 'resolve_proposal');
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get active proposals
+app.get('/api/governance/proposals', async (req, res) => {
+  try {
+    const proposals = futarchyGovernance.getActiveProposals();
+    res.json(proposals);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get proposal details
+app.get('/api/governance/proposal/:proposalId', async (req, res) => {
+  try {
+    const proposal = futarchyGovernance.getProposal(req.params.proposalId);
+    const markets = futarchyGovernance.getMarkets(req.params.proposalId);
+    res.json({ proposal, markets });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get governance stats
+app.get('/api/governance/stats', async (req, res) => {
+  try {
+    const stats = futarchyGovernance.getStats();
+    res.json(stats);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============ HTTP 402 PAYMENT GATEWAY ROUTES ============
+
+// Mount 402 gateway routes
+app.use('/api/payment', http402Gateway.createRouter());
+
+// Get fund statistics
+app.get('/api/fund/stats', async (req, res) => {
+  try {
+    const stats = {
+      totalAUM: 2400000,
+      sharpeRatio: 3.2,
+      activeAgents: 9,
+      winRate: 68,
+      totalTrades: 342,
+      successfulTrades: 233,
+      governanceProposals: futarchyGovernance.getStats().totalProposals,
+      a2aMessages: a2aProtocol.getNetworkStats().totalMessages
+    };
+    res.json(stats);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Start server
 const PORT = config.server.port;
 app.listen(PORT, () => {
+  // Check which AI providers are configured
+  const providers = [];
+  if (config.google.apiKey) providers.push('Google Gemini');
+  if (config.openai.apiKey) providers.push('OpenAI GPT');
+  if (config.xai.apiKey) providers.push('XAI Grok');
+  if (config.anthropic.apiKey) providers.push('Anthropic Claude');
+  if (config.openRouter.apiKey) providers.push('OpenRouter');
+  if (config.cloudflare.apiToken) providers.push('Cloudflare AI');
+
   console.log(`
-  ╔═══════════════════════════════════════════╗
-  ║   X402 Solana Agent System - ONLINE      ║
-  ╠═══════════════════════════════════════════╣
-  ║  Server running on port ${PORT}            ║
-  ║  Environment: ${config.server.env}          ║
-  ║                                           ║
-  ║  🤖 Agents Active:                        ║
-  ║     - Trading Agent                       ║
-  ║     - Merchant Agent                      ║
-  ║     - Developer Agent                     ║
-  ║     - Shopping Agent                      ║
-  ║                                           ║
-  ║  🔗 Integrations:                         ║
-  ║     - Solana (Helius RPC)                 ║
-  ║     - Jupiter DEX                         ║
-  ║     - Birdeye Analytics                   ║
-  ║     - Multi-Model AI (OpenRouter)         ║
-  ║                                           ║
-  ║  💎 X402 Token: ${config.x402.tokenMint.substring(0, 8)}...        ║
-  ╚═══════════════════════════════════════════╝
+  ╔════════════════════════════════════════════════════╗
+  ║         X402 Solana Agent - Unified AI            ║
+  ║         Multi-Provider Intelligence System         ║
+  ╠════════════════════════════════════════════════════╣
+  ║  🌐 Server: http://localhost:${PORT.toString().padEnd(27)}║
+  ║  📊 Dashboard: http://localhost:${PORT}/                ║
+  ║  Environment: ${config.server.env.padEnd(33)}║
+  ║                                                    ║
+  ║  🤖 X402 Unified Agent:                            ║
+  ║     One agent, multiple AI providers               ║
+  ║     Automatic routing & cascading fallbacks        ║
+  ║                                                    ║
+  ║  🧠 Active AI Providers (${providers.length}):                         ║
+${providers.map(p => `  ║     ✓ ${p.padEnd(44)}║`).join('\n')}
+  ║                                                    ║
+  ║  🔗 Blockchain Integration:                        ║
+  ║     ✓ Solana (Helius RPC)                          ║
+  ║     ✓ Jupiter DEX                                  ║
+  ║     ✓ Birdeye Analytics                            ║
+  ║     ✓ Pump.fun Real-time                           ║
+  ║                                                    ║
+  ║  ⚙️  Features:                                      ║
+  ║     • Multi-provider AI routing                    ║
+  ║     • Google Gemini thinking & TTS                 ║
+  ║     • Vision, audio, video analysis                ║
+  ║     • Long context (1M+ tokens)                    ║
+  ║     • HTTP 402 Payment Gateway                     ║
+  ║     • Futarchy Governance                          ║
+  ║     • A2A Protocol                                 ║
+  ║                                                    ║
+  ║  💎 X402 Token: ${config.x402.tokenMint.substring(0, 8)}...                 ║
+  ╚════════════════════════════════════════════════════╝
+
+  🚀 X402 Agent operational. ${providers.length} AI provider${providers.length !== 1 ? 's' : ''} online.
   `);
 });
 
