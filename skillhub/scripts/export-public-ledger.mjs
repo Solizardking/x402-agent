@@ -66,13 +66,26 @@ async function main() {
       ],
     },
     hubs: {
-      primary: "https://skills.x402.wtf",
+      primary:
+        process.env.SKILLHUB_SITE_URL ||
+        process.env.SKILLS_URL ||
+        "https://skills.x402agent.io",
+      portal:
+        process.env.HUB_URL ||
+        process.env.X402_HUB_URL ||
+        "https://hub.x402agent.io",
       aliases: [
+        "https://skills.x402agent.io",
+        "https://hub.x402agent.io",
         "https://skills.x402.wtf",
         "https://skills.onchainai.fund",
         "https://cheshireterminal.ai/skills",
       ],
-      publishUi: "https://skills.x402.wtf/publish",
+      publishUi: `${
+        process.env.SKILLHUB_SITE_URL ||
+        process.env.SKILLS_URL ||
+        "https://skills.x402agent.io"
+      }/publish`,
       cheshireStore: "https://cheshireterminal.ai/skills-store",
       repository: "https://github.com/Solizardking/skills",
     },

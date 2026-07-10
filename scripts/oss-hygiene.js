@@ -217,10 +217,15 @@ function checkReadme() {
   } else {
     ok('README has install/quickstart');
   }
-  if (!/skillhub|skills\.x402\.wtf|Skill Hub/i.test(readme)) {
+  if (!/skillhub|skills\.x402agent\.io|skills\.x402\.wtf|Skill Hub/i.test(readme)) {
     fail('README must document skill hub injection');
   } else {
     ok('README documents skill hub');
+  }
+  if (!/x402agent\.io/i.test(readme)) {
+    fail('README must mention x402agent.io product surface');
+  } else {
+    ok('README connects to x402agent.io');
   }
   if (!/constitution|six-laws|Clawd Constitution|three-laws/i.test(readme)) {
     fail('README must document Clawd constitution bundle');

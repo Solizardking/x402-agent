@@ -1,7 +1,9 @@
 {
-  "name": "Skill Hub — skills.x402.wtf",
-  "url": "https://skills.x402.wtf",
+  "name": "Skill Hub — skills.x402agent.io",
+  "url": "https://skills.x402agent.io",
   "aliases": [
+    "https://skills.x402agent.io",
+    "https://hub.x402agent.io",
     "https://skills.x402.wtf",
     "https://skills.onchainai.fund",
     "https://cheshireterminal.ai/skills"
@@ -86,5 +88,7 @@
     "onchain": "Solana Pay tip URI per skill card",
     "offchain": "Optional checkout URL carried in api/monetization.json",
     "commerceKit": "@solana-commerce/kit PaymentButton integration"
-  }
+  },
+  "portal": "https://hub.x402agent.io",
+  "product": "https://x402agent.io"
 }

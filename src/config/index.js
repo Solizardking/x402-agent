@@ -1,14 +1,42 @@
 require('dotenv').config();
 
-/** Public product surface for this agent stack (overridable for staging). */
-const PRODUCT_URL = (process.env.PRODUCT_URL || process.env.X402_PRODUCT_URL || 'https://x402agent.io').replace(/\/$/, '');
+/** Strip trailing slash from public URLs. */
+function normalizeUrl(u, fallback) {
+  const v = (u || fallback || '').trim();
+  return v.replace(/\/$/, '');
+}
 
-/** Origins allowed for browser CORS (product host + local dev). */
+/** Public product surface for this agent stack (overridable for staging). */
+const PRODUCT_URL = normalizeUrl(
+  process.env.PRODUCT_URL || process.env.X402_PRODUCT_URL,
+  'https://x402agent.io'
+);
+/** Skill catalog / static Skill Hub site */
+const SKILLS_URL = normalizeUrl(
+  process.env.SKILLS_URL || process.env.SKILLHUB_SITE_URL || process.env.X402_SKILLS_URL,
+  'https://skills.x402agent.io'
+);
+/** Skill Hub portal (publish, scanner, discovery) */
+const HUB_URL = normalizeUrl(
+  process.env.HUB_URL || process.env.X402_HUB_URL,
+  'https://hub.x402agent.io'
+);
+
+/** Origins allowed for browser CORS (product hosts + local dev). */
 function buildCorsOrigins() {
   const defaults = [
     PRODUCT_URL,
+    SKILLS_URL,
+    HUB_URL,
     'https://x402agent.io',
     'http://x402agent.io',
+    'https://skills.x402agent.io',
+    'http://skills.x402agent.io',
+    'https://hub.x402agent.io',
+    'http://hub.x402agent.io',
+    // Legacy ecosystem aliases (still served content may call APIs)
+    'https://skills.x402.wtf',
+    'https://x402.wtf',
     'http://localhost',
     'https://localhost',
     'http://127.0.0.1',
@@ -26,8 +54,15 @@ module.exports = {
   product: {
     name: 'x402agent.io',
     url: PRODUCT_URL,
+    skillsUrl: SKILLS_URL,
+    hubUrl: HUB_URL,
     title: 'X402 Agent',
-    tagline: 'Vending machine for data & AI tools on Solana'
+    tagline: 'Vending machine for data & AI tools on Solana',
+    domains: {
+      product: PRODUCT_URL,
+      skills: SKILLS_URL,
+      hub: HUB_URL
+    }
   },
 
   cors: {

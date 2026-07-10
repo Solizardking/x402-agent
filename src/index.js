@@ -95,8 +95,20 @@ app.get('/health', (req, res) => {
     product: config.product?.name || 'x402agent.io',
     productUrl: config.product?.url || 'https://x402agent.io',
     url: config.product?.url || 'https://x402agent.io',
+    skillsUrl: config.product?.skillsUrl || 'https://skills.x402agent.io',
+    hubUrl: config.product?.hubUrl || 'https://hub.x402agent.io',
+    domains: config.product?.domains || {
+      product: 'https://x402agent.io',
+      skills: 'https://skills.x402agent.io',
+      hub: 'https://hub.x402agent.io'
+    },
     skillhub: skillhub
-      ? { skillCount: skillhub.skillCount, hub: skillhub.hub }
+      ? {
+          skillCount: skillhub.skillCount,
+          hub: skillhub.hub,
+          portal: skillhub.portal || skillhub.hubUrl,
+          skillsUrl: skillhub.skillsUrl || skillhub.hub
+        }
       : null,
     constitution: constitution
       ? { present: constitution.present, documentCount: constitution.documentCount }
@@ -104,7 +116,7 @@ app.get('/health', (req, res) => {
   });
 });
 
-// ============ SKILL HUB (skills.x402.wtf) ============
+// ============ SKILL HUB (skills.x402agent.io · hub.x402agent.io) ============
 app.get('/skills-hub', (req, res) => {
   try {
     res.json(require('./services/skillhub').getManifest());

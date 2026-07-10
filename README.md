@@ -60,7 +60,9 @@ agentic commerce on Solana:
 | Surface | URL | Role |
 |---------|-----|------|
 | **This product** | [x402agent.io](https://x402agent.io) | X402 Agent product surface · dashboard · API |
-| **Product hub** | [x402.wtf](https://x402.wtf) | Wallet-gated chat, models, routing, TEE, swap |
+| **Skills catalog** | [skills.x402agent.io](https://skills.x402agent.io) | 558 skill catalog · API · static Skill Hub |
+| **Skill Hub portal** | [hub.x402agent.io](https://hub.x402agent.io) | Discovery · publish · scanner entry |
+| **Ecosystem hub** | [x402.wtf](https://x402.wtf) | Wallet-gated chat, models, routing, TEE, swap |
 | **This repo** | `x402-agent` | CLI · HTTP server · Birdeye · multi-provider AI · 402 gateway |
 | **Protocol** | [x402.org](https://x402.org) | HTTP 402 payment standard |
 
@@ -137,7 +139,7 @@ curl -s http://localhost:3000/health
 │  💳 HTTP 402 gateway      Micropayments as auth             │
 │  🪙 X402 + Pump.fun       Token / SPL / holder flows        │
 │  ⚡ Solana services       RPC · Jupiter · portfolio         │
-│  📚 Skill Hub             558 agent skills · skills.x402.wtf│
+│  📚 Skill Hub             558 skills · skills.x402agent.io  │
 │  🖥️  CLI + Express        65+ commands · dashboard          │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -181,9 +183,10 @@ HTTP: `GET /constitution` · `/constitution/laws` · `/constitution/soul?raw=1`
 
 ## Skill Hub (injected)
 
-This repo embeds the full **[Skill Hub](https://skills.x402.wtf)** under `skillhub/` —
+This repo embeds the full **[Skill Hub](https://skills.x402agent.io)** under `skillhub/` —
 **558** installable `SKILL.md` playbooks (Solana, Google, NVIDIA, pump, agents, …),
 catalog builder, scanner, on-chain registry hooks, and static site.
+Live surfaces: [skills.x402agent.io](https://skills.x402agent.io) · [hub.x402agent.io](https://hub.x402agent.io).
 
 | Piece | Path |
 |-------|------|
@@ -191,7 +194,8 @@ catalog builder, scanner, on-chain registry hooks, and static site.
 | Installer CLI | [`skillhub/bin/skills.mjs`](./skillhub/bin/skills.mjs) · root `bin/skills` |
 | Skill sources | `skillhub/skills/**/SKILL.md` |
 | Public site / API | `skillhub/public/` |
-| Live hub | [skills.x402.wtf](https://skills.x402.wtf) |
+| Live catalog | [skills.x402agent.io](https://skills.x402agent.io) |
+| Hub portal | [hub.x402agent.io](https://hub.x402agent.io) |
 
 ```bash
 # List skills
@@ -214,13 +218,14 @@ Programmatic:
 ```js
 const x402 = require('@mawdbotsonsolana/x402-agent');
 const hub = x402.skillhub.getManifest();
-console.log(hub.skillCount, hub.hub); // 558 https://skills.x402.wtf
+console.log(hub.skillCount, hub.hub, hub.portal);
+// 558 https://skills.x402agent.io https://hub.x402agent.io
 const hits = x402.skillhub.searchSkills('magicblock');
 ```
 
 HTTP (with `npm run server`):
 
-- `GET /skills-hub` — manifest  
+- `GET /skills-hub` — manifest (`hub` = skills.x402agent.io, `portal` = hub.x402agent.io)  
 - `GET /skills-hub/catalog?q=solana` — search  
 - `GET /skills-hub/skill/solana-dev` — metadata (`?full=1` → markdown)  
 - `GET /skillhub/` — static hub UI (when `skillhub/public` is present)
@@ -287,6 +292,8 @@ public/              dashboard (local server only)
 ## Links
 
 - **[x402agent.io](https://x402agent.io)** — this agent product surface  
+- **[skills.x402agent.io](https://skills.x402agent.io)** — skill catalog  
+- **[hub.x402agent.io](https://hub.x402agent.io)** — skill hub portal  
 - **[x402.wtf](https://x402.wtf)** — ecosystem hub, chat, models, holder gate  
 - **[x402.org](https://x402.org)** — payment protocol  
 - **[npm package](https://www.npmjs.com/package/@mawdbotsonsolana/x402-agent)**  

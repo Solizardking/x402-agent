@@ -1,5 +1,5 @@
 /**
- * Skill Hub bridge — 558 installable agent skills (skills.x402.wtf catalog).
+ * Skill Hub bridge — installable agent skills (skills.x402agent.io catalog).
  * Canonical sources live under repo-local `skillhub/`.
  */
 
@@ -8,10 +8,25 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const config = require('../config');
 
 const HUB_ROOT = path.resolve(__dirname, '../../skillhub');
 const CATALOG_PATH = path.join(HUB_ROOT, 'catalog.json');
 const SKILLS_CLI = path.join(HUB_ROOT, 'bin/skills.mjs');
+
+function productUrls() {
+  return {
+    skills:
+      config.product?.skillsUrl ||
+      config.product?.domains?.skills ||
+      'https://skills.x402agent.io',
+    hub:
+      config.product?.hubUrl ||
+      config.product?.domains?.hub ||
+      'https://hub.x402agent.io',
+    product: config.product?.url || 'https://x402agent.io'
+  };
+}
 
 function ensureHub() {
   if (!fs.existsSync(HUB_ROOT)) {
@@ -33,10 +48,20 @@ function getManifest() {
     const c = s.category || 'uncategorized';
     categories[c] = (categories[c] || 0) + 1;
   }
+  const urls = productUrls();
   return {
     name: 'X402 Skill Hub',
-    hub: 'https://skills.x402.wtf',
-    product: 'https://x402.wtf',
+    hub: urls.skills,
+    portal: urls.hub,
+    product: urls.product,
+    skillsUrl: urls.skills,
+    hubUrl: urls.hub,
+    aliases: [
+      urls.skills,
+      urls.hub,
+      'https://skills.x402.wtf',
+      'https://skills.onchainai.fund'
+    ],
     root: HUB_ROOT,
     skillCount: catalog.length,
     categories,
@@ -51,6 +76,12 @@ function getManifest() {
       all: 'node skillhub/bin/skills.mjs install --all',
       one: 'node skillhub/bin/skills.mjs install <slug>',
       list: 'node skillhub/bin/skills.mjs list'
+    },
+    endpoints: {
+      local: '/skills-hub',
+      site: '/skillhub/',
+      catalogApi: `${urls.skills}/api/skills.json`,
+      portal: urls.hub
     }
   };
 }

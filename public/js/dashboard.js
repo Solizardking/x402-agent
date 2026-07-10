@@ -63,6 +63,17 @@ class X402AgentDashboard {
 
             const productUrl = health.productUrl || health.url || 'https://x402agent.io';
             const product = health.product || 'x402agent.io';
+            const skillsUrl =
+                health.skillsUrl ||
+                health.domains?.skills ||
+                health.skillhub?.skillsUrl ||
+                health.skillhub?.hub ||
+                'https://skills.x402agent.io';
+            const hubUrl =
+                health.hubUrl ||
+                health.domains?.hub ||
+                health.skillhub?.portal ||
+                'https://hub.x402agent.io';
             const ok = health.status === 'healthy';
 
             if (dot) {
@@ -85,8 +96,13 @@ class X402AgentDashboard {
             this.setText('kvVersion', health.version || '—');
             this.setText(
                 'kvSkills',
-                health.skillhub?.skillCount != null ? String(health.skillhub.skillCount) : '—'
+                health.skillhub?.skillCount != null
+                    ? `${health.skillhub.skillCount} · ${skillsUrl.replace(/^https?:\/\//, '')}`
+                    : skillsUrl.replace(/^https?:\/\//, '')
             );
+            // Expose hub portal on constitution line subtitle if empty later
+            const skillsTeaserLink = document.querySelector('#skills a[href="/skills-hub"]');
+            if (skillsTeaserLink) skillsTeaserLink.title = `portal ${hubUrl}`;
             this.setText(
                 'kvConstitution',
                 health.constitution?.present != null
@@ -157,9 +173,10 @@ class X402AgentDashboard {
         try {
             const manifest = await this.fetchJson('/skills-hub');
             const count = manifest.skillCount ?? manifest.skills?.length ?? 0;
-            const hub = manifest.hub || 'https://skills.x402.wtf';
+            const hub = manifest.hub || manifest.skillsUrl || 'https://skills.x402agent.io';
+            const portal = manifest.portal || manifest.hubUrl || 'https://hub.x402agent.io';
             if (teaser) {
-                teaser.innerHTML = `<strong>${count}</strong> skills available · hub <a href="${hub}" target="_blank" rel="noopener">${hub}</a>`;
+                teaser.innerHTML = `<strong>${count}</strong> skills · catalog <a href="${hub}" target="_blank" rel="noopener">${hub}</a> · portal <a href="${portal}" target="_blank" rel="noopener">${portal}</a>`;
             }
             const hits = await this.fetchJson('/skills-hub/catalog?q=solana&limit=6');
             const items = Array.isArray(hits) ? hits : hits.skills || hits.results || [];

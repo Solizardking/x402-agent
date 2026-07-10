@@ -11,8 +11,19 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const SKILLS_ROOT = path.join(ROOT, "skills");
 const CHECK = process.argv.includes("--check");
-const SITE_URL = process.env.SKILLHUB_SITE_URL || "https://skills.x402.wtf";
+const SITE_URL =
+  process.env.SKILLHUB_SITE_URL ||
+  process.env.SKILLS_URL ||
+  "https://skills.x402agent.io";
+const HUB_PORTAL_URL =
+  process.env.HUB_URL ||
+  process.env.X402_HUB_URL ||
+  "https://hub.x402agent.io";
 const SITE_ALIASES = [
+  SITE_URL,
+  HUB_PORTAL_URL,
+  "https://skills.x402agent.io",
+  "https://hub.x402agent.io",
   "https://skills.x402.wtf",
   "https://skills.onchainai.fund",
   "https://cheshireterminal.ai/skills",
