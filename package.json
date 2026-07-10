@@ -25,7 +25,8 @@
     "dev": "nodemon bin/x402.js --no-animation",
     "dev:server": "nodemon src/index.js",
     "quiet": "node bin/x402.js --no-animation",
-    "test": "node scripts/oss-hygiene.js && node -e \"const x402 = require('./lib'); if (!x402.version || !x402.skillhub || !x402.constitution) process.exit(1); const m=x402.skillhub.getManifest(); if (m.skillCount < 100) process.exit(1); const c=x402.constitution.getManifest(); if (c.present < 8) process.exit(1); console.log('✓ Package loaded —', Object.keys(x402).length, 'exports, v' + x402.version, '· skills', m.skillCount, '· constitution', c.present);\"",
+    "test": "node scripts/oss-hygiene.js && node scripts/test-product-url.js && node -e \"const x402 = require('./lib'); if (!x402.version || !x402.skillhub || !x402.constitution) process.exit(1); const m=x402.skillhub.getManifest(); if (m.skillCount < 100) process.exit(1); const c=x402.constitution.getManifest(); if (c.present < 8) process.exit(1); console.log('✓ Package loaded —', Object.keys(x402).length, 'exports, v' + x402.version, '· skills', m.skillCount, '· constitution', c.present);\"",
+    "test:product": "node scripts/test-product-url.js",
     "test:oss": "node scripts/oss-hygiene.js",
     "test:birdeye": "node -e \"const { birdeye } = require('./lib'); const m = Object.getOwnPropertyNames(Object.getPrototypeOf(birdeye)).filter(n=>n!=='constructor'&&!n.startsWith('_')); console.log('✓ Birdeye V3:', m.length, 'methods'); m.forEach(n=>console.log('  •', n));\"",
     "skills": "node bin/skills",
@@ -72,7 +73,7 @@
   "bugs": {
     "url": "https://github.com/solizardking/x402-agent/issues"
   },
-  "homepage": "https://x402.wtf",
+  "homepage": "https://x402agent.io",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.65.0",
     "@google-cloud/vertexai": "^1.10.0",

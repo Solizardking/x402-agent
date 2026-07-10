@@ -14,7 +14,7 @@ const config = require('../config');
 
 class HTTP402Gateway {
   constructor() {
-    this.connection = new Connection(process.env.HELIUS_RPC_URL);
+    this.connection = new Connection(config.solana.rpcUrl);
 
     // Get X402 token mint from config
     const mintAddress = config.solana?.x402TokenMint || config.x402?.tokenMint || '6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump';

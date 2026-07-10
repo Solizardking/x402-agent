@@ -13,7 +13,7 @@ const config = require('../config');
 
 class FutarchyGovernance {
   constructor() {
-    this.connection = new Connection(process.env.HELIUS_RPC_URL);
+    this.connection = new Connection(config.solana.rpcUrl);
 
     // Active proposals
     this.proposals = new Map();

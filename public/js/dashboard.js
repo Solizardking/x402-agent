@@ -1,36 +1,186 @@
 /**
- * X402 Fund Dashboard - Frontend JavaScript
+ * x402agent.io dashboard — product surface for the X402 agent engine.
+ * All API calls use same-origin relative paths (works on localhost + product host).
  */
 
-class X402Dashboard {
+class X402AgentDashboard {
     constructor() {
         this.connected = false;
         this.walletAddress = null;
         this.ws = null;
+        this.apiBase = ''; // same-origin; never hard-code a dead host
+        this.health = null;
 
         this.init();
     }
 
     async init() {
-        // Setup event listeners
         document.getElementById('connectWallet')?.addEventListener('click', () => this.connectWallet());
 
-        // Load initial data
+        const apiBaseEl = document.getElementById('kvApiBase');
+        if (apiBaseEl) {
+            apiBaseEl.textContent = window.location.origin || 'same-origin';
+        }
+
+        await this.loadHealth();
         await this.loadStats();
+        await this.loadSkillsTeaser();
         await this.loadCouncilData();
         await this.loadDecisions();
         await this.loadGovernance();
 
-        // Setup WebSocket for real-time updates
         this.setupWebSocket();
+        setInterval(() => this.refreshData(), 30000);
+    }
 
-        // Refresh data periodically
-        setInterval(() => this.refreshData(), 30000); // Every 30 seconds
+    /**
+     * Resolve a path against the current origin (browser-safe connectivity).
+     */
+    url(path) {
+        if (!path.startsWith('/')) path = `/${path}`;
+        return `${this.apiBase}${path}`;
+    }
+
+    async fetchJson(path, options) {
+        const res = await fetch(this.url(path), options);
+        if (!res.ok) {
+            const err = new Error(`HTTP ${res.status} for ${path}`);
+            err.status = res.status;
+            throw err;
+        }
+        return res.json();
+    }
+
+    async loadHealth() {
+        const dot = document.getElementById('healthDot');
+        const label = document.getElementById('healthLabel');
+        const snippet = document.getElementById('healthSnippet');
+        const liveBadge = document.getElementById('liveBadge');
+
+        try {
+            const health = await this.fetchJson('/health');
+            this.health = health;
+
+            const productUrl = health.productUrl || health.url || 'https://x402agent.io';
+            const product = health.product || 'x402agent.io';
+            const ok = health.status === 'healthy';
+
+            if (dot) {
+                dot.classList.toggle('online', ok);
+                dot.classList.toggle('offline', !ok);
+            }
+            if (label) label.textContent = ok ? 'API healthy' : 'API degraded';
+            if (liveBadge) {
+                liveBadge.textContent = ok ? 'healthy' : 'degraded';
+                liveBadge.className = `panel-badge ${ok ? 'ok' : 'bad'}`;
+            }
+
+            this.setText('kvProduct', product);
+            this.setText('productChipLabel', product);
+            const urlEl = document.getElementById('kvProductUrl');
+            if (urlEl) {
+                urlEl.href = productUrl;
+                urlEl.textContent = productUrl;
+            }
+            this.setText('kvVersion', health.version || '—');
+            this.setText(
+                'kvSkills',
+                health.skillhub?.skillCount != null ? String(health.skillhub.skillCount) : '—'
+            );
+            this.setText(
+                'kvConstitution',
+                health.constitution?.present != null
+                    ? `${health.constitution.present} docs`
+                    : '—'
+            );
+
+            this.setText('statHealth', ok ? 'Healthy' : 'Down');
+            this.setText('statHealthChange', product);
+            this.setText(
+                'statSkills',
+                health.skillhub?.skillCount != null ? String(health.skillhub.skillCount) : '—'
+            );
+            this.setText(
+                'statConstitution',
+                health.constitution?.present != null ? String(health.constitution.present) : '—'
+            );
+
+            if (snippet) {
+                snippet.textContent = JSON.stringify(
+                    {
+                        status: health.status,
+                        product: health.product,
+                        productUrl: health.productUrl || health.url,
+                        version: health.version,
+                        skillhub: health.skillhub,
+                        constitution: health.constitution
+                    },
+                    null,
+                    2
+                );
+            }
+        } catch (error) {
+            console.error('Error loading /health:', error);
+            if (dot) {
+                dot.classList.remove('online');
+                dot.classList.add('offline');
+            }
+            if (label) label.textContent = 'API offline';
+            if (liveBadge) {
+                liveBadge.textContent = 'offline';
+                liveBadge.className = 'panel-badge bad';
+            }
+            this.setText('statHealth', 'Offline');
+            if (snippet) {
+                snippet.textContent = `Failed to load /health: ${error.message}`;
+            }
+        }
+    }
+
+    async loadStats() {
+        try {
+            const stats = await this.fetchJson('/api/fund/stats');
+            if (stats.activeAgents != null) {
+                this.setText('statAgents', String(stats.activeAgents));
+                this.setText('statAgentsChange', `${stats.winRate ?? '—'}% win`);
+            }
+            console.log('Loaded fund stats:', stats);
+        } catch (error) {
+            console.error('Error loading stats:', error);
+            // Health already populated primary cards
+        }
+    }
+
+    async loadSkillsTeaser() {
+        const teaser = document.getElementById('skillsTeaser');
+        const list = document.getElementById('skillHits');
+        try {
+            const manifest = await this.fetchJson('/skills-hub');
+            const count = manifest.skillCount ?? manifest.skills?.length ?? 0;
+            const hub = manifest.hub || 'https://skills.x402.wtf';
+            if (teaser) {
+                teaser.innerHTML = `<strong>${count}</strong> skills available · hub <a href="${hub}" target="_blank" rel="noopener">${hub}</a>`;
+            }
+            const hits = await this.fetchJson('/skills-hub/catalog?q=solana&limit=6');
+            const items = Array.isArray(hits) ? hits : hits.skills || hits.results || [];
+            if (list) {
+                list.innerHTML = items
+                    .slice(0, 6)
+                    .map((s) => {
+                        const slug = s.slug || s.name || s.id || 'skill';
+                        const desc = (s.description || s.summary || '').slice(0, 80);
+                        return `<li><code>${this.escape(slug)}</code> ${this.escape(desc)}</li>`;
+                    })
+                    .join('');
+            }
+        } catch (error) {
+            console.error('Error loading skills teaser:', error);
+            if (teaser) teaser.textContent = 'Skill hub unavailable on this runtime.';
+        }
     }
 
     async connectWallet() {
         try {
-            // Check if Phantom wallet is installed
             const { solana } = window;
 
             if (!solana || !solana.isPhantom) {
@@ -38,12 +188,10 @@ class X402Dashboard {
                 return;
             }
 
-            // Connect to wallet
             const response = await solana.connect();
             this.walletAddress = response.publicKey.toString();
             this.connected = true;
 
-            // Update UI
             const walletBtn = document.getElementById('connectWallet');
             if (walletBtn) {
                 walletBtn.innerHTML = `
@@ -55,36 +203,17 @@ class X402Dashboard {
                 `;
             }
 
-            console.log('Connected to wallet:', this.walletAddress);
-
-            // Load user-specific data
             await this.loadUserData();
-
         } catch (error) {
             console.error('Error connecting wallet:', error);
             alert('Failed to connect wallet. Please try again.');
         }
     }
 
-    async loadStats() {
-        try {
-            const response = await fetch('/api/fund/stats');
-            const stats = await response.json();
-
-            console.log('Loaded stats:', stats);
-            // Update UI with real stats when available
-        } catch (error) {
-            console.error('Error loading stats:', error);
-        }
-    }
-
     async loadCouncilData() {
         try {
-            const response = await fetch('/api/council/performance');
-            const performance = await response.json();
-
+            const performance = await this.fetchJson('/api/council/performance');
             console.log('Loaded council performance:', performance);
-            // Update agent cards with real data when available
         } catch (error) {
             console.error('Error loading council data:', error);
         }
@@ -92,11 +221,8 @@ class X402Dashboard {
 
     async loadDecisions() {
         try {
-            const response = await fetch('/api/council/history?limit=10');
-            const decisions = await response.json();
-
+            const decisions = await this.fetchJson('/api/council/history?limit=10');
             console.log('Loaded decisions:', decisions);
-            // Update decisions list with real data when available
         } catch (error) {
             console.error('Error loading decisions:', error);
         }
@@ -104,11 +230,8 @@ class X402Dashboard {
 
     async loadGovernance() {
         try {
-            const response = await fetch('/api/governance/proposals');
-            const proposals = await response.json();
-
+            const proposals = await this.fetchJson('/api/governance/proposals');
             console.log('Loaded proposals:', proposals);
-            // Update governance section with real data when available
         } catch (error) {
             console.error('Error loading governance:', error);
         }
@@ -118,31 +241,17 @@ class X402Dashboard {
         if (!this.walletAddress) return;
 
         try {
-            // Load user's X402 balance
-            const balanceResponse = await fetch(`/x402/spl/balance/${this.walletAddress}`);
-            const balanceData = await balanceResponse.json();
-
-            console.log('User X402 balance:', balanceData);
-
-            // Load user's tier
-            const tierResponse = await fetch(`/x402/spl/holder/${this.walletAddress}`);
-            const tierData = await tierResponse.json();
-
-            console.log('User tier:', tierData);
-
-            // Update UI with user data
+            const balanceData = await this.fetchJson(`/x402/spl/balance/${this.walletAddress}`);
+            const tierData = await this.fetchJson(`/x402/spl/holder/${this.walletAddress}`);
             this.updateUserUI(balanceData, tierData);
-
         } catch (error) {
             console.error('Error loading user data:', error);
         }
     }
 
     updateUserUI(balanceData, tierData) {
-        // Add user stats to dashboard
         const statsGrid = document.querySelector('.stats-grid');
-        if (statsGrid && balanceData.balance) {
-            // Find or create user balance card
+        if (statsGrid && balanceData.balance != null) {
             let balanceCard = document.getElementById('user-balance-card');
 
             if (!balanceCard) {
@@ -155,38 +264,39 @@ class X402Dashboard {
             balanceCard.innerHTML = `
                 <div class="stat-header">
                     <span class="stat-label">Your X402 Balance</span>
-                    <span class="stat-change">${tierData.tier || 'Bronze'}</span>
+                    <span class="stat-change">${this.escape(tierData.tier || 'Bronze')}</span>
                 </div>
                 <div class="stat-value">${this.formatNumber(balanceData.balance)}</div>
-                <div class="stat-subtext">Tier: ${tierData.tier || 'Bronze'}</div>
+                <div class="stat-subtext">Tier: ${this.escape(tierData.tier || 'Bronze')}</div>
             `;
         }
     }
 
     setupWebSocket() {
-        // Connect to WebSocket for real-time updates
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//${window.location.host}/ws`;
+        // Optional realtime channel — failures must not break the dashboard
+        try {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            this.ws = new WebSocket(wsUrl);
 
-        this.ws = new WebSocket(wsUrl);
-
-        this.ws.onopen = () => {
-            console.log('WebSocket connected');
-        };
-
-        this.ws.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-            this.handleWebSocketMessage(data);
-        };
-
-        this.ws.onerror = (error) => {
-            console.error('WebSocket error:', error);
-        };
-
-        this.ws.onclose = () => {
-            console.log('WebSocket disconnected. Reconnecting...');
-            setTimeout(() => this.setupWebSocket(), 5000);
-        };
+            this.ws.onopen = () => console.log('WebSocket connected');
+            this.ws.onmessage = (event) => {
+                try {
+                    this.handleWebSocketMessage(JSON.parse(event.data));
+                } catch (e) {
+                    console.warn('Bad WS message', e);
+                }
+            };
+            this.ws.onerror = () => {
+                /* silent — /ws may not be mounted */
+            };
+            this.ws.onclose = () => {
+                // Soft reconnect without spamming console
+                setTimeout(() => this.setupWebSocket(), 15000);
+            };
+        } catch {
+            /* ignore */
+        }
     }
 
     handleWebSocketMessage(data) {
@@ -194,21 +304,17 @@ class X402Dashboard {
             case 'COUNCIL_DECISION':
                 this.addNewDecision(data.decision);
                 break;
-
             case 'GOVERNANCE_UPDATE':
                 this.updateGovernance(data.proposal);
                 break;
-
             case 'STATS_UPDATE':
                 this.updateStats(data.stats);
                 break;
-
             case 'PRICE_UPDATE':
                 this.updatePrices(data.prices);
                 break;
-
             default:
-                console.log('Unknown WebSocket message:', data);
+                break;
         }
     }
 
@@ -219,7 +325,6 @@ class X402Dashboard {
         const decisionCard = this.createDecisionCard(decision);
         decisionsList.insertBefore(decisionCard, decisionsList.firstChild);
 
-        // Keep only latest 5 decisions
         while (decisionsList.children.length > 5) {
             decisionsList.removeChild(decisionsList.lastChild);
         }
@@ -228,16 +333,15 @@ class X402Dashboard {
     createDecisionCard(decision) {
         const card = document.createElement('div');
         card.className = 'decision-card';
-
         const badgeClass = this.getDecisionBadgeClass(decision.recommendation);
 
         card.innerHTML = `
             <div class="decision-header">
                 <div>
-                    <h3>${decision.tokenSymbol || 'Unknown'}</h3>
+                    <h3>${this.escape(decision.tokenSymbol || 'Unknown')}</h3>
                     <p class="decision-time">Just now</p>
                 </div>
-                <span class="decision-badge ${badgeClass}">${decision.recommendation}</span>
+                <span class="decision-badge ${badgeClass}">${this.escape(decision.recommendation || '')}</span>
             </div>
             <div class="decision-consensus">
                 <div class="consensus-bar">
@@ -255,70 +359,80 @@ class X402Dashboard {
 
     renderVotes(analyses) {
         if (!analyses) return '';
-
         return Object.entries(analyses)
-            .map(([agent, analysis]) => `
-                <span class="vote ${agent}">
+            .map(
+                ([agent, analysis]) => `
+                <span class="vote ${this.escape(agent)}">
                     ${this.capitalize(agent)}: ${analysis.score}
                 </span>
-            `)
+            `
+            )
             .join('');
     }
 
     getDecisionBadgeClass(recommendation) {
         const map = {
-            'STRONG_BUY': 'strong-buy',
-            'BUY': 'buy',
-            'HOLD': 'hold',
-            'SELL': 'sell',
-            'STRONG_SELL': 'avoid',
-            'AVOID': 'avoid'
+            STRONG_BUY: 'strong-buy',
+            BUY: 'buy',
+            HOLD: 'hold',
+            SELL: 'sell',
+            STRONG_SELL: 'avoid',
+            AVOID: 'avoid'
         };
-
         return map[recommendation] || 'hold';
     }
 
-    updateGovernance(proposal) {
-        console.log('Governance update:', proposal);
-        // Refresh governance section
+    updateGovernance() {
         this.loadGovernance();
     }
 
-    updateStats(stats) {
-        console.log('Stats update:', stats);
-        // Update stat cards with new data
+    updateStats() {
+        this.loadStats();
+        this.loadHealth();
     }
 
-    updatePrices(prices) {
-        console.log('Price update:', prices);
-        // Update any price displays
+    updatePrices() {
+        /* reserved for price tickers */
     }
 
     async refreshData() {
-        console.log('Refreshing dashboard data...');
         await Promise.all([
+            this.loadHealth(),
             this.loadStats(),
             this.loadCouncilData(),
             this.loadDecisions()
         ]);
     }
 
-    // Utility functions
+    setText(id, value) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    }
+
     formatNumber(num) {
-        if (num >= 1000000) {
-            return (num / 1000000).toFixed(2) + 'M';
-        } else if (num >= 1000) {
-            return (num / 1000).toFixed(2) + 'K';
-        }
-        return num.toFixed(2);
+        const n = Number(num);
+        if (Number.isNaN(n)) return String(num);
+        if (n >= 1000000) return (n / 1000000).toFixed(2) + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(2) + 'K';
+        return n.toFixed(2);
     }
 
     capitalize(str) {
         return str.charAt(0).toUpperCase() + str.slice(1);
     }
+
+    escape(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
 }
 
-// Initialize dashboard when DOM is ready
+// Back-compat alias for any external hooks
+const X402Dashboard = X402AgentDashboard;
+
 document.addEventListener('DOMContentLoaded', () => {
-    window.dashboard = new X402Dashboard();
+    window.dashboard = new X402AgentDashboard();
 });

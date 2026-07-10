@@ -3,40 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>X402 Fund - AI Agent Investment Platform</title>
+    <title>x402agent.io — X402 Agent · Solana AI engine</title>
+    <meta name="description" content="x402agent.io — vending machine for data & AI tools on Solana. HTTP 402 micropayments, multi-provider AI, skill hub, no API keys.">
+    <meta name="theme-color" content="#0b1220">
     <link rel="stylesheet" href="/css/dashboard.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="dashboard">
+    <div class="dashboard" data-product="x402agent.io">
         <!-- Header -->
         <header class="header">
             <div class="header-left">
-                <div class="logo">
-                    <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-                        <rect width="40" height="40" rx="8" fill="url(#gradient)"/>
-                        <text x="50%" y="50%" text-anchor="middle" dy=".3em" font-size="20" font-weight="700" fill="white">X4</text>
-                        <defs>
-                            <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" style="stop-color:#8B5CF6"/>
-                                <stop offset="100%" style="stop-color:#3B82F6"/>
-                            </linearGradient>
-                        </defs>
-                    </svg>
-                    <div class="logo-text">
-                        <h1>X402 Fund</h1>
-                        <p>AI Agent Investment Platform</p>
+                <a class="logo" href="/" aria-label="x402agent.io home">
+                    <div class="logo-mark" aria-hidden="true">
+                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                            <rect width="40" height="40" rx="10" fill="url(#x402grad)"/>
+                            <text x="50%" y="54%" text-anchor="middle" font-size="13" font-weight="800" fill="white" font-family="Inter, sans-serif">402</text>
+                            <defs>
+                                <linearGradient id="x402grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#00ffa3"/>
+                                    <stop offset="55%" style="stop-color:#00d4ff"/>
+                                    <stop offset="100%" style="stop-color:#b14cff"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
                     </div>
-                </div>
+                    <div class="logo-text">
+                        <h1>x402agent.io</h1>
+                        <p>Payment is the authentication</p>
+                    </div>
+                </a>
             </div>
             <div class="header-right">
-                <div class="network-status">
-                    <div class="status-indicator online"></div>
-                    <span>Solana Mainnet</span>
+                <div class="product-chip" id="productChip" title="Product surface">
+                    <span class="chip-dot"></span>
+                    <span id="productChipLabel">x402agent.io</span>
                 </div>
-                <button class="wallet-button" id="connectWallet">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                <div class="network-status" id="healthStatus" title="API health">
+                    <div class="status-indicator" id="healthDot"></div>
+                    <span id="healthLabel">Checking…</span>
+                </div>
+                <button class="wallet-button" id="connectWallet" type="button">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                         <path d="M3 6a3 3 0 013-3h10a1 1 0 01.8 1.6L14.25 8l2.55 3.4A1 1 0 0116 13H6a1 1 0 00-1 1v3a1 1 0 11-2 0V6z" />
                     </svg>
                     <span>Connect Wallet</span>
@@ -44,104 +53,158 @@
             </div>
         </header>
 
-        <!-- Main Content -->
+        <!-- Hero -->
+        <section class="hero" id="overview">
+            <div class="hero-copy">
+                <p class="hero-eyebrow">Solana · HTTP 402 · Multi-provider AI</p>
+                <h2 class="hero-title">A vending machine for data &amp; AI tools</h2>
+                <p class="hero-sub">
+                    Agents hit an endpoint, pay with stablecoins, and get work back —
+                    no accounts, no API keys, no subscriptions. This is the
+                    <strong>x402agent.io</strong> product surface for the X402 agent engine.
+                </p>
+                <div class="hero-actions">
+                    <a class="btn-primary" href="#live">Live status</a>
+                    <a class="btn-ghost" href="/health" target="_blank" rel="noopener">GET /health</a>
+                    <a class="btn-ghost" href="https://x402.wtf" target="_blank" rel="noopener">x402.wtf ecosystem</a>
+                </div>
+            </div>
+            <div class="hero-panel" id="live">
+                <div class="panel-header">
+                    <span class="panel-title">Live agent status</span>
+                    <span class="panel-badge" id="liveBadge">—</span>
+                </div>
+                <dl class="kv-grid">
+                    <div>
+                        <dt>Product</dt>
+                        <dd id="kvProduct">x402agent.io</dd>
+                    </div>
+                    <div>
+                        <dt>Product URL</dt>
+                        <dd><a id="kvProductUrl" href="https://x402agent.io" target="_blank" rel="noopener">https://x402agent.io</a></dd>
+                    </div>
+                    <div>
+                        <dt>Version</dt>
+                        <dd id="kvVersion">—</dd>
+                    </div>
+                    <div>
+                        <dt>Skills</dt>
+                        <dd id="kvSkills">—</dd>
+                    </div>
+                    <div>
+                        <dt>Constitution</dt>
+                        <dd id="kvConstitution">—</dd>
+                    </div>
+                    <div>
+                        <dt>API base</dt>
+                        <dd id="kvApiBase" class="mono">same-origin</dd>
+                    </div>
+                </dl>
+                <pre class="health-snippet" id="healthSnippet" aria-live="polite">Loading /health…</pre>
+            </div>
+        </section>
+
         <div class="main-content">
-            <!-- Sidebar -->
             <aside class="sidebar">
-                <nav class="nav">
+                <nav class="nav" aria-label="Primary">
                     <a href="#overview" class="nav-item active">
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z" />
-                        </svg>
                         <span>Overview</span>
                     </a>
+                    <a href="#capabilities" class="nav-item">
+                        <span>Capabilities</span>
+                    </a>
+                    <a href="#skills" class="nav-item">
+                        <span>Skill Hub</span>
+                    </a>
                     <a href="#council" class="nav-item">
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" />
-                        </svg>
                         <span>Agent Council</span>
                     </a>
                     <a href="#governance" class="nav-item">
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" />
-                        </svg>
                         <span>Governance</span>
                     </a>
-                    <a href="#portfolio" class="nav-item">
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
-                            <path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd" />
-                        </svg>
-                        <span>Portfolio</span>
-                    </a>
-                    <a href="#analytics" class="nav-item">
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z" />
-                            <path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z" />
-                        </svg>
-                        <span>Analytics</span>
+                    <a href="#api" class="nav-item">
+                        <span>API</span>
                     </a>
                 </nav>
+                <div class="sidebar-footer">
+                    <a href="https://x402agent.io" target="_blank" rel="noopener">x402agent.io ↗</a>
+                    <a href="https://skills.x402.wtf" target="_blank" rel="noopener">skills.x402.wtf ↗</a>
+                </div>
             </aside>
 
-            <!-- Content Area -->
             <div class="content">
-                <!-- Stats Overview -->
-                <div class="stats-grid">
-                    <div class="stat-card">
+                <!-- Live stats from API -->
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-card" id="stat-status">
                         <div class="stat-header">
-                            <span class="stat-label">Total AUM</span>
-                            <span class="stat-change positive">+24.5%</span>
+                            <span class="stat-label">Agent health</span>
+                            <span class="stat-change" id="statHealthChange">…</span>
                         </div>
-                        <div class="stat-value">$2.4M</div>
-                        <div class="stat-subtext">All-time high</div>
+                        <div class="stat-value" id="statHealth">—</div>
+                        <div class="stat-subtext">from GET /health</div>
                     </div>
-
                     <div class="stat-card">
                         <div class="stat-header">
-                            <span class="stat-label">Sharpe Ratio</span>
-                            <span class="stat-change positive">+0.8</span>
+                            <span class="stat-label">Skill Hub</span>
+                            <span class="stat-change">skills.x402.wtf</span>
                         </div>
-                        <div class="stat-value">3.2</div>
-                        <div class="stat-subtext">Risk-adjusted returns</div>
+                        <div class="stat-value" id="statSkills">—</div>
+                        <div class="stat-subtext">installable agent skills</div>
                     </div>
-
                     <div class="stat-card">
                         <div class="stat-header">
-                            <span class="stat-label">Active Agents</span>
-                            <span class="stat-change">9/9</span>
+                            <span class="stat-label">Constitution</span>
+                            <span class="stat-change">Clawd laws</span>
                         </div>
-                        <div class="stat-value">9</div>
-                        <div class="stat-subtext">All systems operational</div>
+                        <div class="stat-value" id="statConstitution">—</div>
+                        <div class="stat-subtext">sovereign harness docs</div>
                     </div>
-
                     <div class="stat-card">
                         <div class="stat-header">
-                            <span class="stat-label">Win Rate</span>
-                            <span class="stat-change positive">+5.2%</span>
+                            <span class="stat-label">Active agents</span>
+                            <span class="stat-change" id="statAgentsChange">fund</span>
                         </div>
-                        <div class="stat-value">68%</div>
-                        <div class="stat-subtext">Last 30 days</div>
+                        <div class="stat-value" id="statAgents">—</div>
+                        <div class="stat-subtext">council + runtime</div>
                     </div>
                 </div>
 
-                <!-- Featured Video -->
-                <div class="video-section">
-                    <h2 class="section-title">Platform Overview</h2>
-                    <div class="video-container">
-                        <div style="position: relative; padding-top: 56.25%;">
-                            <iframe
-                                src="https://customer-oh7hxjdpro3mt496.cloudflarestream.com/c53393c9e3bfe21850ba597311162bca/iframe"
-                                style="border: none; position: absolute; top: 0; left: 0; height: 100%; width: 100%; border-radius: 12px;"
-                                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-                                allowfullscreen="true"
-                            ></iframe>
-                        </div>
+                <section class="capabilities-section" id="capabilities">
+                    <h2 class="section-title">What x402agent.io ships</h2>
+                    <div class="cap-grid">
+                        <article class="cap-card">
+                            <h3>HTTP 402 gateway</h3>
+                            <p>Micropayments as auth. Agents pay USDC and receive data or inference in one round-trip.</p>
+                        </article>
+                        <article class="cap-card">
+                            <h3>Multi-provider AI</h3>
+                            <p>Gemini · OpenAI · Claude · Grok with automatic routing and cascading fallbacks.</p>
+                        </article>
+                        <article class="cap-card">
+                            <h3>Birdeye + Solana</h3>
+                            <p>Token intelligence, Jupiter routes, portfolio, Pump.fun — wired for live markets.</p>
+                        </article>
+                        <article class="cap-card">
+                            <h3>Skill Hub</h3>
+                            <p>Hundreds of agent skills from the x402.wtf ecosystem, installed from this runtime.</p>
+                        </article>
                     </div>
-                </div>
+                </section>
+
+                <section class="skills-section" id="skills">
+                    <h2 class="section-title">Skill Hub teaser</h2>
+                    <div class="skills-panel">
+                        <p id="skillsTeaser">Loading skill catalog…</p>
+                        <div class="skills-actions">
+                            <a class="btn-ghost" href="/skills-hub" target="_blank" rel="noopener">GET /skills-hub</a>
+                            <a class="btn-ghost" href="/skills-hub/catalog?q=solana" target="_blank" rel="noopener">Search solana</a>
+                        </div>
+                        <ul class="skill-hits" id="skillHits"></ul>
+                    </div>
+                </section>
 
                 <!-- Investment Council -->
-                <div class="council-section">
+                <div class="council-section" id="council">
                     <h2 class="section-title">Investment Council</h2>
                     <div class="council-grid">
                         <div class="agent-card">
@@ -225,7 +288,7 @@
                 <!-- Recent Decisions -->
                 <div class="decisions-section">
                     <h2 class="section-title">Recent Consensus Decisions</h2>
-                    <div class="decisions-list">
+                    <div class="decisions-list" id="decisionsList">
                         <div class="decision-card">
                             <div class="decision-header">
                                 <div>
@@ -247,90 +310,48 @@
                                 <span class="vote munger">Munger: 78</span>
                             </div>
                         </div>
-
-                        <div class="decision-card">
-                            <div class="decision-header">
-                                <div>
-                                    <h3>$JUP Governance Token</h3>
-                                    <p class="decision-time">5 hours ago</p>
-                                </div>
-                                <span class="decision-badge buy">BUY</span>
-                            </div>
-                            <div class="decision-consensus">
-                                <div class="consensus-bar">
-                                    <div class="consensus-fill" style="width: 74%"></div>
-                                </div>
-                                <span class="consensus-score">74/100</span>
-                            </div>
-                            <div class="decision-votes">
-                                <span class="vote buffett">Buffett: 70</span>
-                                <span class="vote lynch">Lynch: 82</span>
-                                <span class="vote druck">Druck: 75</span>
-                                <span class="vote munger">Munger: 68</span>
-                            </div>
-                        </div>
-
-                        <div class="decision-card">
-                            <div class="decision-header">
-                                <div>
-                                    <h3>Meme Coin (Rugged)</h3>
-                                    <p class="decision-time">1 day ago</p>
-                                </div>
-                                <span class="decision-badge avoid">AVOID</span>
-                            </div>
-                            <div class="decision-consensus">
-                                <div class="consensus-bar avoid">
-                                    <div class="consensus-fill" style="width: 15%"></div>
-                                </div>
-                                <span class="consensus-score">15/100</span>
-                            </div>
-                            <div class="decision-votes">
-                                <span class="vote buffett">Buffett: 10</span>
-                                <span class="vote lynch">Lynch: 20</span>
-                                <span class="vote druck">Druck: 15</span>
-                                <span class="vote munger">Munger: 5 🚩</span>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
-                <!-- Governance Proposals -->
-                <div class="governance-section">
+                <!-- Governance -->
+                <div class="governance-section" id="governance">
                     <h2 class="section-title">Active Governance Proposals</h2>
-                    <div class="proposals-list">
+                    <div class="proposals-list" id="proposalsList">
                         <div class="proposal-card">
                             <div class="proposal-header">
                                 <h3>Increase Max Position Size to 12%</h3>
                                 <span class="proposal-status active">Active</span>
                             </div>
                             <p class="proposal-description">
-                                Increase maximum position size from 10% to 12% based on improved risk metrics and lower correlation across holdings.
+                                Increase maximum position size from 10% to 12% based on improved risk metrics.
                             </p>
-                            <div class="proposal-markets">
-                                <div class="market-prediction">
-                                    <span class="market-label">If ADOPTED → AUM Growth</span>
-                                    <div class="market-bar">
-                                        <div class="market-yes" style="width: 68%">68% YES</div>
-                                        <div class="market-no" style="width: 32%">32% NO</div>
-                                    </div>
-                                </div>
-                                <div class="market-prediction">
-                                    <span class="market-label">If REJECTED → AUM Growth</span>
-                                    <div class="market-bar">
-                                        <div class="market-yes" style="width: 45%">45% YES</div>
-                                        <div class="market-no" style="width: 55%">55% NO</div>
-                                    </div>
-                                </div>
-                            </div>
                             <div class="proposal-footer">
                                 <span class="time-left">4 days left</span>
-                                <button class="btn-vote">Place Bet</button>
+                                <button class="btn-vote" type="button">Place Bet</button>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                <section class="api-section" id="api">
+                    <h2 class="section-title">Local API (same origin)</h2>
+                    <p class="api-blurb">
+                        Dashboard data uses relative URLs — works on localhost and when served from
+                        <strong>x402agent.io</strong> without hard-coding a dead host.
+                    </p>
+                    <ul class="api-list mono">
+                        <li>GET /health</li>
+                        <li>GET /skills-hub · /skills-hub/catalog</li>
+                        <li>GET /constitution</li>
+                        <li>GET /api/fund/stats · /api/council/*</li>
+                    </ul>
+                </section>
             </div>
         </div>
+
+        <footer class="site-footer">
+            <span>◆ <a href="https://x402agent.io">x402agent.io</a> · powered by the <a href="https://x402.wtf">x402.wtf</a> ecosystem ◆</span>
+        </footer>
     </div>
 
     <script src="/js/dashboard.js"></script>

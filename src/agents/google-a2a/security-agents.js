@@ -17,7 +17,7 @@ class SecurityAgents {
       location: vertexConfig.location
     });
 
-    this.connection = new Connection(process.env.HELIUS_RPC_URL);
+    this.connection = new Connection(config.solana.rpcUrl);
 
     this.agents = vertexConfig.agents.security;
 

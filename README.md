@@ -59,6 +59,7 @@ agentic commerce on Solana:
 
 | Surface | URL | Role |
 |---------|-----|------|
+| **This product** | [x402agent.io](https://x402agent.io) | X402 Agent product surface · dashboard · API |
 | **Product hub** | [x402.wtf](https://x402.wtf) | Wallet-gated chat, models, routing, TEE, swap |
 | **This repo** | `x402-agent` | CLI · HTTP server · Birdeye · multi-provider AI · 402 gateway |
 | **Protocol** | [x402.org](https://x402.org) | HTTP 402 payment standard |
@@ -285,7 +286,8 @@ public/              dashboard (local server only)
 
 ## Links
 
-- **[x402.wtf](https://x402.wtf)** — product hub, chat, models, holder gate  
+- **[x402agent.io](https://x402agent.io)** — this agent product surface  
+- **[x402.wtf](https://x402.wtf)** — ecosystem hub, chat, models, holder gate  
 - **[x402.org](https://x402.org)** — payment protocol  
 - **[npm package](https://www.npmjs.com/package/@mawdbotsonsolana/x402-agent)**  
 - **[Issues](https://github.com/solizardking/x402-agent/issues)**  

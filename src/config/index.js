@@ -87,9 +87,25 @@ module.exports = {
     apiKey: process.env.FAL_API_KEY
   },
 
-  // Solana Configuration
+  // Solana Configuration — Connection requires http(s); rewrite accidental wss://
   solana: {
-    rpcUrl: process.env.HELIUS_RPC_URL,
+    rpcUrl: (() => {
+      const raw =
+        process.env.SOLANA_RPC_URL ||
+        process.env.HELIUS_RPC_URL ||
+        process.env.RPC_URL ||
+        'https://api.mainnet-beta.solana.com';
+      if (typeof raw === 'string' && raw.startsWith('wss://')) {
+        return 'https://' + raw.slice('wss://'.length);
+      }
+      if (typeof raw === 'string' && raw.startsWith('ws://')) {
+        return 'http://' + raw.slice('ws://'.length);
+      }
+      if (typeof raw === 'string' && (raw.startsWith('http://') || raw.startsWith('https://'))) {
+        return raw;
+      }
+      return 'https://api.mainnet-beta.solana.com';
+    })(),
     heliusApiKey: process.env.HELIUS_API_KEY
   },
 

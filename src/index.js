@@ -128,10 +128,13 @@ app.get('/skills-hub/catalog', (req, res) => {
   }
 });
 
-app.get('/skills-hub/skill/:slug(*)', (req, res) => {
+// Express 5 / path-to-regexp v8: use {*slug} for multi-segment slugs
+app.get('/skills-hub/skill/{*slug}', (req, res) => {
   try {
     const hub = require('./services/skillhub');
-    const slug = req.params.slug;
+    const slug = Array.isArray(req.params.slug)
+      ? req.params.slug.join('/')
+      : String(req.params.slug || '').replace(/^\//, '');
     const found = hub.findSkill(slug);
     if (!found) return res.status(404).json({ error: 'Skill not found', slug });
     if (req.query.full === '1') {
@@ -1086,13 +1089,15 @@ app.listen(PORT, () => {
   if (config.openRouter.apiKey) providers.push('OpenRouter');
   if (config.cloudflare.apiToken) providers.push('Cloudflare AI');
 
+  const productUrl = config.product?.url || 'https://x402agent.io';
   console.log(`
   ╔════════════════════════════════════════════════════╗
-  ║         X402 Solana Agent - Unified AI            ║
-  ║         Multi-Provider Intelligence System         ║
+  ║         x402agent.io — X402 Agent                 ║
+  ║         Vending machine for data & AI tools        ║
   ╠════════════════════════════════════════════════════╣
-  ║  🌐 Server: http://localhost:${PORT.toString().padEnd(27)}║
-  ║  📊 Dashboard: http://localhost:${PORT}/                ║
+  ║  🌐 Product: ${productUrl.padEnd(36)}║
+  ║  🖥️  Server: http://localhost:${PORT.toString().padEnd(26)}║
+  ║  📊 Dashboard: http://localhost:${PORT}/               ║
   ║  Environment: ${config.server.env.padEnd(33)}║
   ║                                                    ║
   ║  🤖 X402 Unified Agent:                            ║

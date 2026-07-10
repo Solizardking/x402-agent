@@ -7,6 +7,7 @@ const { VertexAI } = require('@google-cloud/vertexai');
 const vertexConfig = require('./vertex-ai-config');
 const x402Payment = require('../../services/x402-spl-token');
 const { Connection, PublicKey } = require('@solana/web3.js');
+const config = require('../../config');
 
 class InvestmentCouncil {
   constructor() {
@@ -16,7 +17,7 @@ class InvestmentCouncil {
     });
 
     this.agents = vertexConfig.agents.council;
-    this.connection = new Connection(process.env.HELIUS_RPC_URL);
+    this.connection = new Connection(config.solana.rpcUrl);
 
     // Agent wallet addresses (each agent has own wallet for X402 payments)
     this.agentWallets = {
