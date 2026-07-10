@@ -1,14 +1,29 @@
-# npm publish ignore list
-# Keep the package lean — only ship what's needed
+# Keep the npm package lean and secret-free.
+# package.json "files" is the allowlist; this is belt-and-suspenders deny.
 
-# Dev/CI files
+# Secrets & env
 .env
 .env.*
+!.env.example
+*.pem
+*.key
+*.cert
+*.p12
+*.pfx
+secrets/
+credentials/
+.wallets/
+**/keypair.json
+wallet.json
+
+# VCS / tooling
 .git/
 .github/
 .claude/
 .gemini/
 .agent/
+.cursor/
+.grok/
 .vscode/
 .idea/
 .DS_Store
@@ -17,13 +32,17 @@ Thumbs.db
 *.swo
 *~
 
-# Anchor / Rust programs (not needed for the npm package)
+# Anchor / Rust (not needed for the JS package)
 programs/
 Anchor.toml
 target/
+.anchor/
 
-# Test files
+# Tests & coverage
+test/
 test-*.js
+**/*.test.js
+**/*.spec.js
 coverage/
 .nyc_output/
 
@@ -33,7 +52,7 @@ build/
 out/
 *.tsbuildinfo
 
-# Documentation (README.md IS included by default)
+# Internal docs (README.md + docs/assets ship via package.json files)
 CLOUDFLARE_AI_INTEGRATION.md
 CLOUDFLARE_INTEGRATION_SUMMARY.md
 FINAL_SUMMARY.md
@@ -45,16 +64,13 @@ UPGRADE_NOTES.md
 X402_KNOWLEDGE_BASE_SUMMARY.md
 X402_SPL_PUMPFUN_INTEGRATION.md
 
-# Public assets (web server only)
+# Server-only dashboard assets
 public/
 
-# Example files
+# Examples that may tempt pasting keys
 example-usage.js
 
-# Misc
-*.pem
-*.key
-*.cert
+# Logs / temp
 tmp/
 temp/
 *.tmp

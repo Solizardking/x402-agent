@@ -1,7 +1,7 @@
 {
   "name": "@mawdbotsonsolana/x402-agent",
   "version": "2.0.0",
-  "description": "Solana AI Agentic Protocol Engine — Complete Birdeye V3 API client (53 endpoints), multi-provider AI, on-chain analytics, and interactive CLI with 65+ commands",
+  "description": "X402 Agent — Solana AI agentic engine & vending machine for data/AI tools. No accounts, no API keys: HTTP 402 micropayments. Part of the x402.wtf ecosystem.",
   "main": "lib/index.js",
   "bin": {
     "x402": "bin/x402.js"
@@ -10,6 +10,8 @@
     "lib/",
     "bin/",
     "src/",
+    "docs/assets/",
+    ".env.example",
     "package.json",
     "README.md",
     "LICENSE"
@@ -21,29 +23,26 @@
     "dev": "nodemon bin/x402.js --no-animation",
     "dev:server": "nodemon src/index.js",
     "quiet": "node bin/x402.js --no-animation",
-    "test": "node -e \"const x402 = require('./lib'); console.log('✓ Package loaded —', Object.keys(x402).length, 'exports, v' + x402.version);\"",
+    "test": "node scripts/oss-hygiene.js && node -e \"const x402 = require('./lib'); if (!x402.version) process.exit(1); console.log('✓ Package loaded —', Object.keys(x402).length, 'exports, v' + x402.version);\"",
+    "test:oss": "node scripts/oss-hygiene.js",
     "test:birdeye": "node -e \"const { birdeye } = require('./lib'); const m = Object.getOwnPropertyNames(Object.getPrototypeOf(birdeye)).filter(n=>n!=='constructor'&&!n.startsWith('_')); console.log('✓ Birdeye V3:', m.length, 'methods'); m.forEach(n=>console.log('  •', n));\"",
     "prepublishOnly": "npm test"
   },
   "keywords": [
     "solana",
+    "x402",
+    "x402.wtf",
+    "micropayments",
+    "http-402",
+    "ai-agent",
     "birdeye",
-    "birdeye-api",
     "birdeye-v3",
     "defi",
-    "x402",
-    "ai-agent",
     "trading",
     "token-analytics",
     "market-data",
     "on-chain",
     "wallet",
-    "pnl",
-    "whale-tracking",
-    "ohlcv",
-    "price-feed",
-    "blockchain",
-    "web3",
     "cli",
     "solana-agent",
     "gemini",
@@ -61,12 +60,11 @@
   "bugs": {
     "url": "https://github.com/8bitsats/X402Agent2.0/issues"
   },
-  "homepage": "https://github.com/8bitsats/X402Agent2.0#readme",
+  "homepage": "https://x402.wtf",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.65.0",
     "@google-cloud/vertexai": "^1.10.0",
     "@google/genai": "^0.4.0",
-    "@mawdbotsonsolana/x402-agent": "^2.0.0",
     "@solana/spl-token": "^0.4.14",
     "@solana/web3.js": "^1.98.4",
     "axios": "^1.12.2",

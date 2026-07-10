@@ -42,7 +42,7 @@ XAI_API_KEY=your_xai_key
 # Get it: https://x.ai
 
 # Solana RPC (REQUIRED)
-HELIUS_RPC_URL=https://mainnet.helius-rpc.com/?api-key=YOUR_KEY
+HELIUS_RPC_URL=https://mainnet.helius-rpc.com/?api-key=YOUR_HELIUS_API_KEY
 HELIUS_API_KEY=your_helius_key
 # Get it: https://helius.dev
 

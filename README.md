@@ -1,241 +1,215 @@
-# @mawdbotsonsolana/x402-agent
+<p align="center">
+  <a href="https://x402.wtf">
+    <img src="docs/assets/x402-hero.svg" alt="X402 Agent — vending machine for data and AI tools" width="100%"/>
+  </a>
+</p>
 
-> **Solana AI Agentic Protocol Engine** — Complete Birdeye V3 API client, multi-provider AI, on-chain analytics, and interactive CLI with 65+ commands.
+<p align="center">
+  <a href="https://x402.wtf"><img src="docs/assets/x402-badge.svg" alt="part of x402.wtf"/></a>
+  &nbsp;
+  <a href="https://www.npmjs.com/package/@mawdbotsonsolana/x402-agent"><img src="https://img.shields.io/npm/v/@mawdbotsonsolana/x402-agent.svg?style=flat-square&color=00ffa3&labelColor=0b1220" alt="npm"/></a>
+  &nbsp;
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-b14cff?style=flat-square&labelColor=0b1220" alt="MIT"/></a>
+  &nbsp;
+  <a href="https://x402.org"><img src="https://img.shields.io/badge/protocol-x402-00d4ff?style=flat-square&labelColor=0b1220" alt="x402"/></a>
+  &nbsp;
+  <a href="https://solana.com"><img src="https://img.shields.io/badge/chain-Solana-9945FF?style=flat-square&labelColor=0b1220" alt="Solana"/></a>
+</p>
 
-[![npm version](https://img.shields.io/npm/v/@mawdbotsonsolana/x402-agent.svg)](https://www.npmjs.com/package/@mawdbotsonsolana/x402-agent)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+<h1 align="center">X402 Agent</h1>
+
+<p align="center">
+  <strong>A vending machine for data &amp; AI tools on Solana.</strong><br/>
+  No accounts · No API keys · No subscriptions — <em>payment is the authentication</em>.
+</p>
+
+<p align="center">
+  Built for autonomous software. Lives in the
+  <a href="https://x402.wtf"><strong>x402.wtf</strong></a> ecosystem —
+  wallet-gated routing, x402 micropayments, and agent-native tooling.
+</p>
+
+---
+
+## Why this exists
+
+Software that runs without a human babysitting it should not need a dozen sign-ups,
+API keys, and monthly bills. With **x402**, an agent hits an endpoint, gets
+`402 Payment Required`, signs a stablecoin transfer, and gets the work back —
+in one round-trip.
+
+```
+AGENT ──GET /api/crypto/price──►  402  PAYMENT-REQUIRED
+AGENT ──X-PAYMENT (USDC)───────►  200  { bitcoin: { usd: … } }
+```
+
+| Old way | x402 way |
+|--------|----------|
+| Sign up + email verify | Fund a wallet |
+| Generate & store API keys | Call the endpoint |
+| Rate limits & overages | Pay exactly what you use |
+| Repeat per service | Discover · compare · pay |
+
+---
+
+## Part of [x402.wtf](https://x402.wtf)
+
+This package is the **agent / protocol engine** side of the stack that powers
+agentic commerce on Solana:
+
+| Surface | URL | Role |
+|---------|-----|------|
+| **Product hub** | [x402.wtf](https://x402.wtf) | Wallet-gated chat, models, routing, TEE, swap |
+| **This repo** | `x402-agent` | CLI · HTTP server · Birdeye · multi-provider AI · 402 gateway |
+| **Protocol** | [x402.org](https://x402.org) | HTTP 402 payment standard |
+
+> Hold **$CLAWD**, connect on [x402.wtf](https://x402.wtf), and agents can route
+> inference + tools without copying provider keys into every bot.
 
 ---
 
 ## Install
 
 ```bash
-# As a library
+# Library
 npm install @mawdbotsonsolana/x402-agent
 
-# As a global CLI
+# Global CLI
 npm install -g @mawdbotsonsolana/x402-agent
 ```
 
-## Quick Start
+```bash
+git clone https://github.com/8bitsats/X402Agent2.0.git
+cd X402Agent2.0
+npm install
+cp .env.example .env   # then fill YOUR placeholders — never commit .env
+```
 
-### As a Library
+---
+
+## Quick start
+
+### Library
 
 ```js
 const x402 = require('@mawdbotsonsolana/x402-agent');
 
-// Birdeye V3 — Token Intelligence
-const intel = await x402.birdeye.getTokenIntelligence('So11111111111111111111111111111111111111112');
-// Returns: { metadata, marketData, tradeData, security, timestamp }
+// Birdeye V3 — full token intelligence
+const intel = await x402.birdeye.getTokenIntelligence(
+  'So11111111111111111111111111111111111111112'
+);
 
-// Single token price
+// Price + enhanced sentiment
 const price = await x402.birdeye.getPrice('6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump');
+const sentiment = await x402.enhanced.getMarketSentiment(
+  'So11111111111111111111111111111111111111112'
+);
 
-// Market data for multiple tokens
-const markets = await x402.birdeye.getTokenMarketDataMultiple([
-  'So11111111111111111111111111111111111111112',
-  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
-]);
-
-// Whale detection
-const whales = await x402.birdeye.getWhaleTradesV3('So11...', 50000);
-
-// Wallet analysis
-const profile = await x402.birdeye.getTraderProfile('Bnf1jud...');
-
-// Enhanced: ASCII chart
-const chart = await x402.enhanced.getOHLCVWithChart('So11...', '1h');
-console.log(chart.chart);  // Prints colored ASCII price chart
-
-// Enhanced: Market sentiment (0-100 fear/greed)
-const sentiment = await x402.enhanced.getMarketSentiment('So11...');
-console.log(sentiment.emoji, sentiment.sentiment, sentiment.score);
+console.log(x402.version, Object.keys(x402).length, 'exports');
 ```
 
-### As a CLI
+### CLI
 
 ```bash
-# Interactive REPL with boot animation
-x402
-
-# Skip animation
+x402                      # interactive REPL + boot animation
 x402 --no-animation
-
-# Run a single command
 x402 price So11111111111111111111111111111111111111112
-x402 intel So11111111111111111111111111111111111111112
 x402 trending
-x402 whales So11... 50000
-x402 trader-profile Bnf1jud...
+x402 --server --port=3000 # HTTP API + dashboard
+```
 
-# Start HTTP API server
-x402 --server --port=3000
+### Health
+
+```bash
+curl -s http://localhost:3000/health
+# { "status": "healthy", "version": "2.0.0", ... }
 ```
 
 ---
 
-## Environment Variables
+## What you get
 
-Create a `.env` file in your project root:
+```
+┌─────────────────────────────────────────────────────────────┐
+│  🧠 Multi-provider AI     Gemini · OpenAI · Claude · Grok   │
+│  📊 Birdeye V3            50+ market / wallet / OHLCV APIs  │
+│  💳 HTTP 402 gateway      Micropayments as auth             │
+│  🪙 X402 + Pump.fun       Token / SPL / holder flows        │
+│  ⚡ Solana services       RPC · Jupiter · portfolio         │
+│  🖥️  CLI + Express        65+ commands · dashboard          │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Environment (OSS-safe)
+
+Copy **[`.env.example`](./.env.example)** → `.env`. Use placeholders only in docs and PRs.
 
 ```env
-# Required for Birdeye API
-BIRDEYE_API_KEY=your_birdeye_api_key
+# Required for live Birdeye
+BIRDEYE_API_KEY=YOUR_BIRDEYE_API_KEY
 
-# Solana RPC
-HELIUS_RPC_URL=https://mainnet.helius-rpc.com/?api-key=xxx
+# Solana HTTP RPC (not wss:// for web3.js Connection)
+HELIUS_RPC_URL=https://mainnet.helius-rpc.com/?api-key=YOUR_HELIUS_API_KEY
+# or public:
+# SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
 
-# AI Providers (optional — needed for AI commands)
-GOOGLE_API_KEY=your_google_key
-OPENAI_API_KEY=your_openai_key
-ANTHROPIC_API_KEY=your_anthropic_key
-XAI_API_KEY=your_xai_key
+# Optional AI
+GOOGLE_API_KEY=YOUR_GOOGLE_API_KEY
+OPENAI_API_KEY=YOUR_OPENAI_API_KEY
+ANTHROPIC_API_KEY=YOUR_ANTHROPIC_API_KEY
+XAI_API_KEY=YOUR_XAI_API_KEY
+OPENROUTER_API_KEY=YOUR_OPENROUTER_API_KEY
+```
+
+> **Security:** `.env` / `.env.local` are gitignored and npm-ignored.
+> Never paste live keys into README, issues, or commits.
+> Run `npm run test:oss` to verify ignore + secret hygiene.
+
+---
+
+## Scripts
+
+| Command | Purpose |
+|---------|---------|
+| `npm start` / `npm run cli` | Interactive CLI |
+| `npm run server` | Express API |
+| `npm test` | Package load smoke |
+| `npm run test:oss` | Secret / ignore / README OSS gate |
+| `npm run test:birdeye` | List Birdeye client methods |
+
+---
+
+## Architecture (high level)
+
+```
+bin/x402.js          CLI entry
+lib/index.js         Programmatic API
+src/
+  config/            env → config (no secrets in repo)
+  services/          birdeye · solana · 402 · tokens · jupiter
+  providers/         unified AI router
+  agents/            council · A2A · trading
+  cli/               65+ commands
+public/              dashboard (local server only)
 ```
 
 ---
 
-## Birdeye V3 API — Complete Coverage
+## Links
 
-All 53 Birdeye API methods are available via `x402.birdeye`:
-
-### Stats
-
-| Method | Description |
-|--------|-------------|
-| `getTokenOverview(address, opts)` | Token overview with custom timeframes |
-| `getTokenMetadataSingle(address)` | Token metadata (name, symbol, decimals, logo) |
-| `getTokenMetadataMultiple(addresses)` | Metadata for up to 50 tokens |
-| `getTokenMarketDataSingle(address)` | Price, liquidity, supply, mcap, FDV, holders |
-| `getTokenMarketDataMultiple(addresses)` | Market data for up to 20 tokens |
-| `getTokenTradeDataSingle(address, opts)` | Buy/sell/volume/wallet data across timeframes |
-| `getTokenTradeDataMultiple(addresses)` | Trade data for up to 20 tokens |
-| `getTokenLiquiditySingle(address)` | Exit liquidity (real liquidity check) |
-| `getTokenLiquidityMultiple(addresses)` | Exit liquidity for up to 50 tokens |
-| `getPairOverviewSingle(address)` | Pair stats (base/quote, liquidity, volume) |
-| `getPairOverviewMultiple(addresses)` | Pair stats for up to 20 pairs |
-| `getPriceStatsSingle(address, opts)` | Price stats (high/low, % change) by timeframe |
-| `getPriceStatsMultiple(addresses, opts)` | Price stats for up to 20 tokens (POST) |
-
-### Token & Market Lists
-
-| Method | Description |
-|--------|-------------|
-| `getTokenList(opts)` | List tokens with full filtering (max 100) |
-| `getTokenListScroll(opts)` | Scroll pagination (up to 5,000 per batch) |
-| `getTokenNewListing(opts)` | Recently listed tokens |
-| `getTokenMarketList(address)` | All markets/pairs for a token |
-| `getTokenTrending(opts)` | Trending tokens |
-
-### Transactions
-
-| Method | Description |
-|--------|-------------|
-| `getTradesTokenV3(address, opts)` | Token trades with V3 filters |
-| `getTradesAllV3(opts)` | All trades across all tokens |
-| `getTradesRecentV3(opts)` | Most recent trades |
-| `getTradesToken(address, opts)` | Token trades (legacy V1) |
-| `getTradesPair(address, opts)` | Pair trades |
-| `getTradesTokenSeekByTime(address, opts)` | Token trades by time range |
-| `getTradesPairSeekByTime(address, opts)` | Pair trades by time range |
-| `getTraderTradesSeekByTime(address, opts)` | Trader/wallet trades by time |
-| `getTradesTokenByVolume(address, type, opts)` | Trades filtered by USD volume |
-| `getTokenMintBurn(address, opts)` | Mint and burn transactions |
-
-### Wallet, Networth & PnL
-
-| Method | Description |
-|--------|-------------|
-| `getWalletPortfolio(wallet)` | All token balances in a wallet |
-| `getWalletTokenBalance(wallet, token)` | Specific token balance |
-| `getWalletNetWorth(wallet)` | Total net worth in USD |
-| `getWalletPnL(wallet)` | Profit and loss data |
-
-### Holder, Security & Search
-
-| Method | Description |
-|--------|-------------|
-| `getTokenHolders(address, opts)` | Top token holders |
-| `getTokenSecurity(address)` | Security audit (ownership, freeze) |
-| `searchTokens(keyword, opts)` | Search tokens by keyword |
-| `getTokenCreationInfo(address)` | Deployer, creation time |
-| `getMemeTokenDetail(address)` | Meme token details |
-| `getNetworkList()` | All supported networks |
-
-### Price & OHLCV
-
-| Method | Description |
-|--------|-------------|
-| `getPrice(address)` | Single token price |
-| `getMultiplePrices(addresses)` | Multiple token prices |
-| `getPriceVolumeSingle(address)` | Price + volume |
-| `getPriceVolumeMulti(addresses)` | Price + volume (multi) |
-| `getHistoricalPrice(address, opts)` | Historical price data |
-| `getOHLCV(address, type, from, to)` | OHLCV candlestick data |
-| `getOHLCVPair(address, type, from, to)` | OHLCV for a pair |
-| `getOHLCVBaseQuote(base, quote, type, from, to)` | OHLCV for base/quote |
-| `getOHLCVV3(address, type, from, to)` | V3 OHLCV |
-
-### Composite / Intelligence
-
-| Method | Description |
-|--------|-------------|
-| `getTokenIntelligence(address)` | Full intel (metadata + market + trade + security) |
-| `getX402Intelligence()` | X402 token intelligence |
-| `getWhaleTradesV3(address, minUsd)` | Large volume trades |
-| `getTopTokens(sortBy, limit)` | Top tokens by metric |
-| `getRecentlyListed(limit)` | Recently listed tokens |
-| `getTraderProfile(wallet)` | Complete trader profile |
-
----
-
-## CLI Commands (65+)
-
-Run `x402 help` to see all commands, organized by category:
-
-| Category | Commands |
-|----------|----------|
-| **AI & Chat** | `ask`, `chat`, `think`, `code` |
-| **Image Gen** | `image`, `banana`, `sticker`, `logo`, `weather`, `article` |
-| **Token Stats** | `price`, `overview`, `metadata`, `meta-multi`, `market`, `market-multi`, `tradedata`, `tradedata-multi`, `liquidity`, `liquidity-multi`, `pair`, `pair-multi`, `pricestats`, `pricestats-multi` |
-| **Token Lists** | `token-list`, `top-volume`, `top-gainers`, `new-listings`, `token-markets`, `trending` |
-| **Transactions** | `trades`, `trades-all`, `trades-pair`, `trader-txs`, `whales`, `mint-burn` |
-| **Charts & Sentiment** | `ohlcv`, `sentiment`, `whale-alerts` |
-| **Intelligence** | `intel`, `compare`, `analytics`, `x402-intel` |
-| **Security & Search** | `holders`, `security`, `search`, `creation`, `meme`, `networks` |
-| **Wallet & PnL** | `wallet`, `networth`, `pnl`, `wallet-balance`, `trader-profile` |
-| **Solana** | `balance`, `tokens`, `portfolio`, `supply`, `trade` |
-| **Agents** | `council`, `invest` |
-| **System** | `status`, `config`, `env`, `server` |
-
----
-
-## Architecture
-
-```
-x402-agent/
-├── lib/index.js              ← Programmatic API entry point
-├── bin/x402                   ← CLI with boot animation
-├── src/
-│   ├── services/
-│   │   ├── birdeye/
-│   │   │   ├── v3.js          ← Core V3 client (53 methods)
-│   │   │   └── index.js       ← Unified gateway + X402 analytics
-│   │   ├── birdeye-enhanced.js ← Charts, sentiment, whales
-│   │   ├── solana/            ← Solana RPC
-│   │   ├── jupiter/           ← DEX aggregator
-│   │   ├── portfolio.js       ← Wallet analytics
-│   │   └── ...
-│   ├── providers/             ← AI: Gemini, OpenAI, Claude, Grok
-│   ├── agents/                ← Agent council, A2A protocol
-│   ├── cli/
-│   │   ├── commands/index.js  ← 65 CLI commands
-│   │   └── index.js           ← Interactive REPL engine
-│   └── config/index.js        ← Environment-based config
-└── package.json
-```
+- **[x402.wtf](https://x402.wtf)** — product hub, chat, models, holder gate  
+- **[x402.org](https://x402.org)** — payment protocol  
+- **[npm package](https://www.npmjs.com/package/@mawdbotsonsolana/x402-agent)**  
+- **[Issues](https://github.com/8bitsats/X402Agent2.0/issues)**  
 
 ---
 
 ## License
 
-MIT © X402 Team
+[MIT](./LICENSE) — build wild agents, keep keys local, pay per call.
+
+<p align="center">
+  <sub>◆ payment is authentication · powered by <a href="https://x402.wtf">x402.wtf</a> ◆</sub>
+</p>

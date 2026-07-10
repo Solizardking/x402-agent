@@ -2,14 +2,36 @@
 node_modules/
 package-lock.json
 yarn.lock
+pnpm-lock.yaml
 
-# Environment variables
+# Environment & secrets — never commit live credentials
 .env
+.env.*
+!.env.example
 .env.local
 .env.*.local
+.env.production
+.env.development
+.env.test
+
+# Keys, certs, wallets
+*.pem
+*.key
+*.cert
+*.p12
+*.pfx
+id_rsa*
+*.secret
+secrets/
+credentials/
+.wallets/
+**/keypair.json
+**/id.json
+wallet.json
+*-keypair.json
 
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -19,6 +41,8 @@ lerna-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+.AppleDouble
+.LSOverride
 
 # IDE
 .vscode/
@@ -34,26 +58,29 @@ Thumbs.db
 dist/
 build/
 out/
+target/
 *.tsbuildinfo
+.anchor/
 
 # Testing
 coverage/
 .nyc_output/
 
-# Temporary files
+# Temporary / agent scratch
 tmp/
 temp/
 *.tmp
-
-# Cache
 .cache/
 .parcel-cache/
 .eslintcache
+.grok/
+.claude/
+.gemini/
+.agent/
+.cursor/
 
-# Production
-.env.production
-
-# Misc
-*.pem
-*.key
-*.cert
+# Misc private dumps
+*.bak
+*.orig
+dump/
+private/
