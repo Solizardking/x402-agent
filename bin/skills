@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+/**
+ * X402Agent → Skill Hub CLI shim
+ * Delegates to skillhub/bin/skills.mjs (558 skills · skills.x402.wtf)
+ */
+'use strict';
+
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const hubCli = path.resolve(__dirname, '../skillhub/bin/skills.mjs');
+const result = spawnSync(process.execPath, [hubCli, ...process.argv.slice(2)], {
+  stdio: 'inherit',
+  cwd: path.resolve(__dirname, '../skillhub')
+});
+
+process.exit(result.status == null ? 1 : result.status);

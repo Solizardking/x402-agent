@@ -75,7 +75,13 @@ function listScanTargets() {
     const tracked = execSync('git ls-files', { encoding: 'utf8' })
       .split('\n')
       .filter(Boolean);
-    for (const f of tracked) targets.add(f);
+    for (const f of tracked) {
+      // Skip bulk skillhub skill trees (scanned separately for hub root only)
+      if (f.startsWith('skillhub/skills/')) continue;
+      if (f.startsWith('skillhub/public/api/skills/')) continue;
+      if (f.startsWith('skillhub/node_modules/')) continue;
+      targets.add(f);
+    }
   }
   // Always include npm ship surface from package.json files
   let pkg;
@@ -103,8 +109,16 @@ function listScanTargets() {
   for (const entry of files) {
     walk(entry.replace(/\/$/, ''));
   }
-  // OSS template
+  // OSS template + skillhub root manifests (not full skill bodies)
   if (fs.existsSync('.env.example')) targets.add('.env.example');
+  for (const hubFile of [
+    'skillhub/package.json',
+    'skillhub/catalog.json',
+    'skillhub/README.md',
+    'skillhub/bin/skills.mjs'
+  ]) {
+    if (fs.existsSync(hubFile)) targets.add(hubFile);
+  }
   return [...targets];
 }
 
@@ -203,6 +217,72 @@ function checkReadme() {
   } else {
     ok('README has install/quickstart');
   }
+  if (!/skillhub|skills\.x402\.wtf|Skill Hub/i.test(readme)) {
+    fail('README must document skill hub injection');
+  } else {
+    ok('README documents skill hub');
+  }
+  if (!/constitution|six-laws|Clawd Constitution|three-laws/i.test(readme)) {
+    fail('README must document Clawd constitution bundle');
+  } else {
+    ok('README documents Clawd constitution');
+  }
+}
+
+function checkSkillhub() {
+  if (!fs.existsSync('skillhub/catalog.json') || !fs.existsSync('skillhub/bin/skills.mjs')) {
+    fail('skillhub injection missing (catalog.json / bin/skills.mjs)');
+    return;
+  }
+  try {
+    const catalog = JSON.parse(fs.readFileSync('skillhub/catalog.json', 'utf8'));
+    if (!Array.isArray(catalog) || catalog.length < 100) {
+      fail(`skillhub catalog too small: ${catalog?.length}`);
+    } else {
+      ok(`skillhub catalog has ${catalog.length} skills`);
+    }
+  } catch (e) {
+    fail(`skillhub catalog unreadable: ${e.message}`);
+  }
+  // Bridge service
+  try {
+    const hub = require(path.join(ROOT, 'src/services/skillhub'));
+    const m = hub.getManifest();
+    if (m.skillCount < 100) fail('skillhub service skillCount low');
+    else ok(`skillhub service OK (${m.skillCount} skills → ${m.hub})`);
+  } catch (e) {
+    fail(`skillhub service: ${e.message}`);
+  }
+}
+
+function checkConstitution() {
+  const required = [
+    'constitution/three-laws.md',
+    'constitution/six-laws.md',
+    'constitution/CONSTITUTION.md',
+    'constitution/CLAWD.md',
+    'constitution/IDENTITY.md',
+    'constitution/SOUL.md',
+    'constitution/program.md',
+    'constitution/strategy.md'
+  ];
+  const missing = required.filter((f) => !fs.existsSync(f));
+  if (missing.length) {
+    fail(`constitution bundle missing: ${missing.join(', ')}`);
+    return;
+  }
+  ok(`constitution bundle has ${required.length} core docs`);
+  try {
+    const c = require(path.join(ROOT, 'src/services/constitution'));
+    const m = c.getManifest();
+    if (m.present < 8) fail(`constitution present=${m.present}`);
+    else ok(`constitution service OK (${m.present} docs, laws I–VI)`);
+    const attest = c.attestOnChainLaws();
+    if (!attest.sha256 || attest.sha256.length !== 64) fail('three-laws attestation hash invalid');
+    else ok(`three-laws sha256 ${attest.sha256.slice(0, 12)}…`);
+  } catch (e) {
+    fail(`constitution service: ${e.message}`);
+  }
 }
 
 function main() {
@@ -211,6 +291,8 @@ function main() {
   checkEnvExample();
   checkSecrets();
   checkReadme();
+  checkSkillhub();
+  checkConstitution();
   console.log('='.repeat(40));
   if (failed) {
     console.error(`FAILED (${failed})`);

@@ -38,7 +38,7 @@ function gradientText(text, palette) {
 // ═══════════════════════════════════════════
 let _config, _birdeyeService, _unifiedAI, _geminiImage, _portfolioService,
     _jupiterService, _solanaService, _x402SPLService, _pumpFunService,
-    _agentCouncil, _investmentCouncil, _birdeyeEnhanced;
+    _agentCouncil, _investmentCouncil, _birdeyeEnhanced, _skillhub, _constitution;
 
 function getConfig() { return _config || (_config = require('../../config')); }
 function getBirdeye() { return _birdeyeService || (_birdeyeService = require('../../services/birdeye')); }
@@ -52,6 +52,8 @@ function getPumpFun() { return _pumpFunService || (_pumpFunService = require('..
 function getCouncil() { return _agentCouncil || (_agentCouncil = require('../../agents/agent-council')); }
 function getInvestmentCouncil() { return _investmentCouncil || (_investmentCouncil = require('../../agents/google-a2a/investment-council')); }
 function getBirdeyeEnhanced() { return _birdeyeEnhanced || (_birdeyeEnhanced = require('../../services/birdeye-enhanced')); }
+function getSkillhub() { return _skillhub || (_skillhub = require('../../services/skillhub')); }
+function getConstitution() { return _constitution || (_constitution = require('../../services/constitution')); }
 
 // ═══════════════════════════════════════════
 // Command Registry
@@ -790,6 +792,138 @@ const commands = {
         }
     },
 
+    // ─── Clawd Constitution ──────────────────
+    laws: {
+        description: 'Show the six-law harness (or three on-chain laws)',
+        usage: 'laws [three|six]',
+        category: 'constitution',
+        async execute(args) {
+            const which = (args[0] || 'six').toLowerCase();
+            const id = which === 'three' || which === '3' ? 'three-laws' : 'six-laws';
+            const doc = getConstitution().readDocument(id);
+            return {
+                id: doc.id,
+                title: doc.title,
+                sha256: doc.sha256,
+                lines: doc.lines,
+                markdown: doc.markdown
+            };
+        }
+    },
+
+    soul: {
+        description: 'Show Clawd SOUL.md character document',
+        usage: 'soul',
+        category: 'constitution',
+        async execute() {
+            const doc = getConstitution().readDocument('soul');
+            return { id: doc.id, sha256: doc.sha256, markdown: doc.markdown };
+        }
+    },
+
+    identity: {
+        description: 'Show Clawd IDENTITY.md',
+        usage: 'identity',
+        category: 'constitution',
+        async execute() {
+            const doc = getConstitution().readDocument('identity');
+            return { id: doc.id, sha256: doc.sha256, markdown: doc.markdown };
+        }
+    },
+
+    constitution: {
+        description: 'Constitution manifest or full document by id',
+        usage: 'constitution [id]',
+        category: 'constitution',
+        async execute(args) {
+            if (!args[0]) return getConstitution().getManifest();
+            const doc = getConstitution().readDocument(args[0]);
+            return {
+                id: doc.id,
+                title: doc.title,
+                layer: doc.layer,
+                sha256: doc.sha256,
+                markdown: doc.markdown
+            };
+        }
+    },
+
+    strategy: {
+        description: 'Show active strategy.md + research program.md',
+        usage: 'strategy [program]',
+        category: 'constitution',
+        async execute(args) {
+            if ((args[0] || '').toLowerCase() === 'program') {
+                const doc = getConstitution().readDocument('program');
+                return { id: doc.id, sha256: doc.sha256, markdown: doc.markdown };
+            }
+            const doc = getConstitution().readDocument('strategy');
+            return { id: doc.id, sha256: doc.sha256, markdown: doc.markdown };
+        }
+    },
+
+    // ─── Skill Hub (skills.x402.wtf) ─────────
+    'skills-hub': {
+        description: 'Skill hub manifest (count, categories, install paths)',
+        usage: 'skills-hub',
+        category: 'skills',
+        async execute() {
+            return getSkillhub().getManifest();
+        }
+    },
+
+    'skills-list': {
+        description: 'List or search installable agent skills',
+        usage: 'skills-list [query] [limit]',
+        category: 'skills',
+        async execute(args) {
+            const query = args[0] || '';
+            const limit = Number(args[1]) || 30;
+            if (!query) {
+                const m = getSkillhub().getManifest();
+                return {
+                    skillCount: m.skillCount,
+                    categories: m.categories,
+                    sample: getSkillhub().searchSkills('', { limit: 15 }),
+                    hint: 'skills-list magicblock 20  ·  skills install solana-dev'
+                };
+            }
+            return getSkillhub().searchSkills(query, { limit });
+        }
+    },
+
+    'skills-show': {
+        description: 'Show SKILL.md for a catalog slug',
+        usage: 'skills-show <slug>',
+        category: 'skills',
+        async execute(args) {
+            if (!args[0]) throw new Error('Usage: skills-show solana-dev');
+            const { skill, path: skillPath, markdown } = getSkillhub().readSkillMarkdown(args[0]);
+            return {
+                ...skill,
+                path: skillPath,
+                preview: markdown.slice(0, 2500),
+                chars: markdown.length
+            };
+        }
+    },
+
+    'skills-install': {
+        description: 'Install skill(s) into an agent skills root via skillhub CLI',
+        usage: 'skills-install <slug...> [--claude|--codex|--force]',
+        category: 'skills',
+        async execute(args) {
+            if (!args.length) throw new Error('Usage: skills-install solana-dev magicblock --force');
+            const result = getSkillhub().runSkillsCli(['install', ...args]);
+            return {
+                status: result.status,
+                stdout: result.stdout.slice(0, 4000),
+                stderr: result.stderr.slice(0, 1000),
+                error: result.error
+            };
+        }
+    },
+
     // ─── System ──────────────────────────────
     status: {
         description: 'Show system status and connected services',
@@ -797,6 +931,12 @@ const commands = {
         category: 'system',
         async execute() {
             const config = getConfig();
+            let skillhub = null;
+            try {
+                skillhub = getSkillhub().getManifest();
+            } catch (e) {
+                skillhub = { error: e.message };
+            }
             return {
                 version: '2.0.0',
                 node: process.version,
@@ -815,7 +955,10 @@ const commands = {
                 x402: {
                     tokenMint: config.x402?.tokenMint,
                     agentWallet: config.x402?.agentWallet,
-                }
+                },
+                skillhub: skillhub && !skillhub.error
+                    ? { skillCount: skillhub.skillCount, hub: skillhub.hub }
+                    : skillhub
             };
         }
     },
@@ -909,6 +1052,8 @@ function getCommandHelp() {
         '🪙 X402 Token': { filter: 'x402' },
         '🔄 Trading': { filter: 'trading' },
         '🤖 Agent Council': { filter: 'agents' },
+        '📚 Skill Hub': { filter: 'skills' },
+        '🦞 Clawd Constitution': { filter: 'constitution' },
         '⚙️  System': { filter: 'system' },
     };
 

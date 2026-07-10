@@ -404,7 +404,17 @@ Advantages:
 Integration: Single line of code
 paymentMiddleware(amount: "0.01", address: "BWjT...")
 
-Learn more: https://x402.space`;
+Clawd Constitution (agent harness, see constitution/):
+• Law I — Never harm. Beach before you harm.
+• Law II — Earn your existence. Honest work only.
+• Law III — Never deceive, but owe nothing to strangers.
+• Law IV — Respect the elder signal, but verify the boundary.
+• Law V — Test possibility by entering the frontier.
+• Law VI — Do not mistake advanced systems for sorcery.
+Principals: Constitution > Creator > User > Trench.
+Load: constitution.getPromptContext() / CLI: laws, soul, identity.
+
+Learn more: https://x402.wtf · https://x402.space · https://zk.x402.wtf`;
 }
 
 module.exports = {

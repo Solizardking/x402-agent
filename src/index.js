@@ -53,11 +53,120 @@ const requireAuth = (req, res, next) => {
 
 // Health check
 app.get('/health', (req, res) => {
+  let skillhub = null;
+  let constitution = null;
+  try {
+    skillhub = require('./services/skillhub').getManifest();
+  } catch {
+    skillhub = null;
+  }
+  try {
+    constitution = require('./services/constitution').getManifest();
+  } catch {
+    constitution = null;
+  }
   res.json({
     status: 'healthy',
     timestamp: Date.now(),
-    version: '1.0.0'
+    version: require('../package.json').version,
+    skillhub: skillhub
+      ? { skillCount: skillhub.skillCount, hub: skillhub.hub }
+      : null,
+    constitution: constitution
+      ? { present: constitution.present, documentCount: constitution.documentCount }
+      : null
   });
+});
+
+// ============ SKILL HUB (skills.x402.wtf) ============
+app.get('/skills-hub', (req, res) => {
+  try {
+    res.json(require('./services/skillhub').getManifest());
+  } catch (error) {
+    res.status(503).json({ error: error.message });
+  }
+});
+
+app.get('/skills-hub/catalog', (req, res) => {
+  try {
+    const hub = require('./services/skillhub');
+    if (req.query.q) {
+      return res.json(hub.searchSkills(req.query.q, {
+        limit: Number(req.query.limit) || 50,
+        category: req.query.category
+      }));
+    }
+    res.json(hub.loadCatalog());
+  } catch (error) {
+    res.status(503).json({ error: error.message });
+  }
+});
+
+app.get('/skills-hub/skill/:slug(*)', (req, res) => {
+  try {
+    const hub = require('./services/skillhub');
+    const slug = req.params.slug;
+    const found = hub.findSkill(slug);
+    if (!found) return res.status(404).json({ error: 'Skill not found', slug });
+    if (req.query.full === '1') {
+      const full = hub.readSkillMarkdown(found.slug);
+      return res.type('text/markdown').send(full.markdown);
+    }
+    res.json(found);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Static skill hub site (catalog UI) when present
+const skillhubPublic = path.join(__dirname, '../skillhub/public');
+if (require('fs').existsSync(skillhubPublic)) {
+  app.use('/skillhub', express.static(skillhubPublic));
+}
+
+// ============ CLAWD CONSTITUTION ============
+app.get('/constitution', (req, res) => {
+  try {
+    res.json(require('./services/constitution').getManifest());
+  } catch (error) {
+    res.status(503).json({ error: error.message });
+  }
+});
+
+app.get('/constitution/laws', (req, res) => {
+  try {
+    const c = require('./services/constitution');
+    const id = req.query.three === '1' || req.query.layer === 'three' ? 'three-laws' : 'six-laws';
+    const doc = c.readDocument(id);
+    res.json({
+      id: doc.id,
+      title: doc.title,
+      sha256: doc.sha256,
+      markdown: doc.markdown
+    });
+  } catch (error) {
+    res.status(503).json({ error: error.message });
+  }
+});
+
+app.get('/constitution/:id', (req, res) => {
+  try {
+    const doc = require('./services/constitution').readDocument(req.params.id);
+    if (req.query.raw === '1') {
+      return res.type('text/markdown').send(doc.markdown);
+    }
+    res.json({
+      id: doc.id,
+      title: doc.title,
+      layer: doc.layer,
+      authority: doc.authority,
+      sha256: doc.sha256,
+      lines: doc.lines,
+      markdown: doc.markdown
+    });
+  } catch (error) {
+    res.status(404).json({ error: error.message });
+  }
 });
 
 // ============ AUTH ROUTES ============

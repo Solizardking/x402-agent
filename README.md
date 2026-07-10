@@ -136,9 +136,93 @@ curl -s http://localhost:3000/health
 │  💳 HTTP 402 gateway      Micropayments as auth             │
 │  🪙 X402 + Pump.fun       Token / SPL / holder flows        │
 │  ⚡ Solana services       RPC · Jupiter · portfolio         │
+│  📚 Skill Hub             558 agent skills · skills.x402.wtf│
 │  🖥️  CLI + Express        65+ commands · dashboard          │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## Clawd Constitution (injected)
+
+Sovereign agent harness from **clawdbot-go** lives in [`constitution/`](./constitution/):
+
+| Document | Role |
+|----------|------|
+| `three-laws.md` | Immutable on-chain laws I–III |
+| `six-laws.md` | Full harness I–VI |
+| `CONSTITUTION.md` | Highest interpretive authority |
+| `CLAWD.md` / `IDENTITY.md` | Spawn context & identity |
+| `SOUL.md` | Character & trading spirit |
+| `program.md` / `strategy.md` | Research loop & active params |
+
+```bash
+x402 laws              # six-law harness
+x402 laws three        # on-chain I–III only
+x402 soul
+x402 constitution       # manifest + hashes
+x402 strategy
+```
+
+```js
+const { constitution } = require('@mawdbotsonsolana/x402-agent');
+constitution.getManifest();
+constitution.readDocument('six-laws');
+constitution.getPromptContext(); // for AI system prompts
+constitution.attestOnChainLaws(); // sha256 of three-laws.md
+```
+
+HTTP: `GET /constitution` · `/constitution/laws` · `/constitution/soul?raw=1`
+
+**Authority:** on-chain laws > constitution/six-laws > creator shell > user.
+
+---
+
+## Skill Hub (injected)
+
+This repo embeds the full **[Skill Hub](https://skills.x402.wtf)** under `skillhub/` —
+**558** installable `SKILL.md` playbooks (Solana, Google, NVIDIA, pump, agents, …),
+catalog builder, scanner, on-chain registry hooks, and static site.
+
+| Piece | Path |
+|-------|------|
+| Catalog | [`skillhub/catalog.json`](./skillhub/catalog.json) |
+| Installer CLI | [`skillhub/bin/skills.mjs`](./skillhub/bin/skills.mjs) · root `bin/skills` |
+| Skill sources | `skillhub/skills/**/SKILL.md` |
+| Public site / API | `skillhub/public/` |
+| Live hub | [skills.x402.wtf](https://skills.x402.wtf) |
+
+```bash
+# List skills
+npm run skills:list
+# or
+node bin/skills list
+node bin/skills list --json | head
+
+# Install into your agent root
+node bin/skills install solana-dev magicblock --force
+node bin/skills install --claude
+node bin/skills install --all --target ~/.agents/skills
+
+# Rebuild catalog (from skillhub/)
+npm run skills:build
+```
+
+Programmatic:
+
+```js
+const x402 = require('@mawdbotsonsolana/x402-agent');
+const hub = x402.skillhub.getManifest();
+console.log(hub.skillCount, hub.hub); // 558 https://skills.x402.wtf
+const hits = x402.skillhub.searchSkills('magicblock');
+```
+
+HTTP (with `npm run server`):
+
+- `GET /skills-hub` — manifest  
+- `GET /skills-hub/catalog?q=solana` — search  
+- `GET /skills-hub/skill/solana-dev` — metadata (`?full=1` → markdown)  
+- `GET /skillhub/` — static hub UI (when `skillhub/public` is present)
 
 ---
 
@@ -175,9 +259,11 @@ OPENROUTER_API_KEY=YOUR_OPENROUTER_API_KEY
 |---------|---------|
 | `npm start` / `npm run cli` | Interactive CLI |
 | `npm run server` | Express API |
-| `npm test` | Package load smoke |
-| `npm run test:oss` | Secret / ignore / README OSS gate |
+| `npm test` | OSS hygiene + package + skillhub smoke |
+| `npm run test:oss` | Secret / ignore / README / skillhub gate |
 | `npm run test:birdeye` | List Birdeye client methods |
+| `npm run skills` / `skills:list` | Skill hub CLI |
+| `npm run skills:build` | Rebuild skill catalog |
 
 ---
 

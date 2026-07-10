@@ -4,12 +4,14 @@
   "description": "X402 Agent — Solana AI agentic engine & vending machine for data/AI tools. No accounts, no API keys: HTTP 402 micropayments. Part of the x402.wtf ecosystem.",
   "main": "lib/index.js",
   "bin": {
-    "x402": "bin/x402.js"
+    "x402": "bin/x402.js",
+    "skills": "bin/skills"
   },
   "files": [
     "lib/",
     "bin/",
     "src/",
+    "constitution/",
     "docs/assets/",
     ".env.example",
     "package.json",
@@ -23,15 +25,25 @@
     "dev": "nodemon bin/x402.js --no-animation",
     "dev:server": "nodemon src/index.js",
     "quiet": "node bin/x402.js --no-animation",
-    "test": "node scripts/oss-hygiene.js && node -e \"const x402 = require('./lib'); if (!x402.version) process.exit(1); console.log('✓ Package loaded —', Object.keys(x402).length, 'exports, v' + x402.version);\"",
+    "test": "node scripts/oss-hygiene.js && node -e \"const x402 = require('./lib'); if (!x402.version || !x402.skillhub || !x402.constitution) process.exit(1); const m=x402.skillhub.getManifest(); if (m.skillCount < 100) process.exit(1); const c=x402.constitution.getManifest(); if (c.present < 8) process.exit(1); console.log('✓ Package loaded —', Object.keys(x402).length, 'exports, v' + x402.version, '· skills', m.skillCount, '· constitution', c.present);\"",
     "test:oss": "node scripts/oss-hygiene.js",
     "test:birdeye": "node -e \"const { birdeye } = require('./lib'); const m = Object.getOwnPropertyNames(Object.getPrototypeOf(birdeye)).filter(n=>n!=='constructor'&&!n.startsWith('_')); console.log('✓ Birdeye V3:', m.length, 'methods'); m.forEach(n=>console.log('  •', n));\"",
+    "skills": "node bin/skills",
+    "skills:list": "node bin/skills list",
+    "skills:install": "node bin/skills install",
+    "skills:build": "npm --prefix skillhub run build:catalog",
+    "skills:check": "npm --prefix skillhub run check",
+    "skills:smoke": "npm --prefix skillhub run smoke",
+    "skills:scanner": "npm --prefix skillhub run scanner:scan",
     "prepublishOnly": "npm test"
   },
   "keywords": [
     "solana",
     "x402",
     "x402.wtf",
+    "skills.x402.wtf",
+    "skillhub",
+    "agent-skills",
     "micropayments",
     "http-402",
     "ai-agent",

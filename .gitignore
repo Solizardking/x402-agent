@@ -84,3 +84,14 @@ temp/
 *.orig
 dump/
 private/
+
+# Skill hub (injected from skillhub-main / skills.x402.wtf)
+skillhub/node_modules/
+skillhub/**/node_modules/
+skillhub/**/target/
+skillhub/**/*.o
+skillhub/**/__pycache__/
+skillhub/scanner/.env
+skillhub/scanner/.env.*
+skillhub/.vercel/
+skillhub/.surfpool/
