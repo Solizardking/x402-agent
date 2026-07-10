@@ -1,6 +1,39 @@
 require('dotenv').config();
 
+/** Public product surface for this agent stack (overridable for staging). */
+const PRODUCT_URL = (process.env.PRODUCT_URL || process.env.X402_PRODUCT_URL || 'https://x402agent.io').replace(/\/$/, '');
+
+/** Origins allowed for browser CORS (product host + local dev). */
+function buildCorsOrigins() {
+  const defaults = [
+    PRODUCT_URL,
+    'https://x402agent.io',
+    'http://x402agent.io',
+    'http://localhost',
+    'https://localhost',
+    'http://127.0.0.1',
+    'https://127.0.0.1'
+  ];
+  const fromEnv = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return [...new Set([...defaults, ...fromEnv])];
+}
+
 module.exports = {
+  /** Product identity — single source for health, dashboard, docs */
+  product: {
+    name: 'x402agent.io',
+    url: PRODUCT_URL,
+    title: 'X402 Agent',
+    tagline: 'Vending machine for data & AI tools on Solana'
+  },
+
+  cors: {
+    origins: buildCorsOrigins()
+  },
+
   // OpenRouter Models
   openRouter: {
     apiKey: process.env.OPENROUTER_API_KEY,

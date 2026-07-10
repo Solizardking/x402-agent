@@ -29,8 +29,31 @@ const securityAgents = require('./agents/google-a2a/security-agents');
 
 const app = express();
 
-// Middleware
-app.use(cors());
+// CORS — product origin (x402agent.io) + localhost for local dashboard
+const allowedOrigins = new Set(config.cors?.origins || []);
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Non-browser / same-origin requests have no Origin header
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.has(origin)) return callback(null, true);
+      // Allow any localhost / 127.0.0.1 port for local dev
+      try {
+        const u = new URL(origin);
+        if (
+          (u.hostname === 'localhost' || u.hostname === '127.0.0.1') &&
+          (u.protocol === 'http:' || u.protocol === 'https:')
+        ) {
+          return callback(null, true);
+        }
+      } catch {
+        /* ignore */
+      }
+      return callback(null, false);
+    },
+    credentials: true
+  })
+);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../public')));
 
@@ -51,7 +74,7 @@ const requireAuth = (req, res, next) => {
   }
 };
 
-// Health check
+// Health check + product discovery
 app.get('/health', (req, res) => {
   let skillhub = null;
   let constitution = null;
@@ -69,6 +92,9 @@ app.get('/health', (req, res) => {
     status: 'healthy',
     timestamp: Date.now(),
     version: require('../package.json').version,
+    product: config.product?.name || 'x402agent.io',
+    productUrl: config.product?.url || 'https://x402agent.io',
+    url: config.product?.url || 'https://x402agent.io',
     skillhub: skillhub
       ? { skillCount: skillhub.skillCount, hub: skillhub.hub }
       : null,
