@@ -7,6 +7,50 @@ class BaseAgent {
     this.capabilities = capabilities;
     this.memory = [];
     this.state = 'idle';
+    this.personaId = null;
+    this.useKnowledge = false;
+  }
+
+  /**
+   * Attach a hedge persona to this agent
+   */
+  setPersona(personaId) {
+    this.personaId = personaId;
+    return this;
+  }
+
+  /**
+   * Enable/disable knowledge base context injection
+   */
+  setKnowledge(enabled = true) {
+    this.useKnowledge = enabled;
+    return this;
+  }
+
+  /**
+   * Get persona prompt context (if persona attached)
+   */
+  getPersonaContext() {
+    if (!this.personaId) return '';
+    try {
+      const personas = require('../services/personas');
+      return personas.getPersonaPrompt(this.personaId, { maxChars: 2000 });
+    } catch {
+      return '';
+    }
+  }
+
+  /**
+   * Get knowledge base context (if enabled)
+   */
+  getKnowledgeContext() {
+    if (!this.useKnowledge) return '';
+    try {
+      const knowledge = require('../knowledge/clawdbrowser');
+      return knowledge.getPromptContext({ maxChars: 3000, minConfidence: 'high' });
+    } catch {
+      return '';
+    }
   }
 
   /**
@@ -35,10 +79,15 @@ class BaseAgent {
    * Process task with AI (X402 Agent)
    */
   async think(prompt) {
+    const personaCtx = this.getPersonaContext();
+    const knowledgeCtx = this.getKnowledgeContext();
+
     const enhancedPrompt = `
 X402 Agent: ${this.name} (${this.type})
 X402 Token: 6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump
 Capabilities: ${this.capabilities.join(', ')}
+${personaCtx ? `\nPersona:\n${personaCtx}\n` : ''}
+${knowledgeCtx ? `\nKnowledge:\n${knowledgeCtx}\n` : ''}
 Context: ${this.getContext()}
 
 Task: ${prompt}

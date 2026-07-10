@@ -414,6 +414,19 @@ Clawd Constitution (agent harness, see constitution/):
 Principals: Constitution > Creator > User > Trench.
 Load: constitution.getPromptContext() / CLI: laws, soul, identity.
 
+Hedge Personas (investor lobster council, see data/hedge/):
+• ActivistPinch — activist governance (conviction, proxy, intervene)
+• LatticeClaw — quant strategy (statistical, model, backtest)
+• MoatMaw — competitive moat analysis (durability, advantage)
+• Soltoshi — Satoshi disciple (scarcity, hard money, store of value)
+• ValueClaw — margin of safety (NCAV, treasury, undervalued)
+Load: personas.getPersonaPrompt('valueclaw') / CLI: personas, persona, hedge.
+
+ClawdBrowser Knowledge Base (agent memory, see knowledge/):
+• 7 JSONL collections: anti-patterns, api-behaviors, codebase-facts, decisions, facts, gotchas, patterns
+• 10 markdown docs: openclawd, clawd-character, clawd-code-cli, clawd-tui, clawdrouter, wiki, architecture, sovereign-research, hermes-memory
+Load: knowledge.searchFacts('solana') / CLI: knowledge, kb, facts.
+
 Learn more: https://x402.wtf · https://x402.space · https://zk.x402.wtf`;
 }
 

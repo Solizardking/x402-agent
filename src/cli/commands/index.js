@@ -38,7 +38,8 @@ function gradientText(text, palette) {
 // ═══════════════════════════════════════════
 let _config, _birdeyeService, _unifiedAI, _geminiImage, _portfolioService,
     _jupiterService, _solanaService, _x402SPLService, _pumpFunService,
-    _agentCouncil, _investmentCouncil, _birdeyeEnhanced, _skillhub, _constitution;
+    _agentCouncil, _investmentCouncil, _birdeyeEnhanced, _skillhub, _constitution,
+    _personas, _knowledge;
 
 function getConfig() { return _config || (_config = require('../../config')); }
 function getBirdeye() { return _birdeyeService || (_birdeyeService = require('../../services/birdeye')); }
@@ -54,6 +55,8 @@ function getInvestmentCouncil() { return _investmentCouncil || (_investmentCounc
 function getBirdeyeEnhanced() { return _birdeyeEnhanced || (_birdeyeEnhanced = require('../../services/birdeye-enhanced')); }
 function getSkillhub() { return _skillhub || (_skillhub = require('../../services/skillhub')); }
 function getConstitution() { return _constitution || (_constitution = require('../../services/constitution')); }
+function getPersonas() { return _personas || (_personas = require('../../services/personas')); }
+function getKnowledge() { return _knowledge || (_knowledge = require('../../knowledge/clawdbrowser')); }
 
 // ═══════════════════════════════════════════
 // Command Registry
@@ -924,6 +927,90 @@ const commands = {
         }
     },
 
+    // ─── Hedge Personas ─────────────────────
+    personas: {
+        description: 'List all hedge personas or show one by id',
+        usage: 'personas [id]',
+        category: 'personas',
+        async execute(args) {
+            const personas = getPersonas();
+            if (!args[0]) return personas.getManifest();
+            return personas.loadPersona(args[0]);
+        }
+    },
+
+    persona: {
+        description: 'Show a single persona\'s full profile',
+        usage: 'persona <id>',
+        category: 'personas',
+        async execute(args) {
+            if (!args[0]) throw new Error('Usage: persona valueclaw');
+            return getPersonas().loadPersona(args[0]);
+        }
+    },
+
+    hedge: {
+        description: 'Get hedge council prompt (all personas combined)',
+        usage: 'hedge [query]',
+        category: 'personas',
+        async execute(args) {
+            const personas = getPersonas();
+            if (!args[0]) return { prompt: personas.getAllPersonaPrompts() };
+            const selected = personas.selectPersona(args.join(' '));
+            return {
+                matched: selected ? selected.id : null,
+                prompt: selected
+                    ? personas.getPersonaPrompt(selected.id)
+                    : personas.getAllPersonaPrompts()
+            };
+        }
+    },
+
+    // ─── Knowledge Base ──────────────────────
+    knowledge: {
+        description: 'Knowledge base manifest or search facts',
+        usage: 'knowledge [search <query> | doc <id> | tag <tag>]',
+        category: 'knowledge',
+        async execute(args) {
+            const kb = getKnowledge();
+            if (!args[0]) return kb.getManifest();
+            const sub = args[0];
+            if (sub === 'search' && args[1]) {
+                return kb.searchFacts(args.slice(1).join(' '));
+            }
+            if (sub === 'doc' && args[1]) {
+                return kb.getDoc(args[1], { maxChars: 5000 });
+            }
+            if (sub === 'tag' && args[1]) {
+                return kb.getByTag(args[1]);
+            }
+            if (sub === 'context') {
+                return { context: kb.getPromptContext() };
+            }
+            return kb.getManifest();
+        }
+    },
+
+    kb: {
+        description: 'Alias for knowledge',
+        usage: 'kb [search <query> | doc <id> | tag <tag>]',
+        category: 'knowledge',
+        async execute(args) {
+            return commands.knowledge.execute(args);
+        }
+    },
+
+    facts: {
+        description: 'Search knowledge facts by query',
+        usage: 'facts <query> [limit]',
+        category: 'knowledge',
+        async execute(args) {
+            if (!args[0]) throw new Error('Usage: facts solana 10');
+            const kb = getKnowledge();
+            return kb.searchFacts(args[0], { limit: parseInt(args[1]) || 20 });
+        }
+    },
+
     // ─── System ──────────────────────────────
     status: {
         description: 'Show system status and connected services',
@@ -958,7 +1045,11 @@ const commands = {
                 },
                 skillhub: skillhub && !skillhub.error
                     ? { skillCount: skillhub.skillCount, hub: skillhub.hub }
-                    : skillhub
+                    : skillhub,
+                bundles: {
+                    personas: (() => { try { return getPersonas().getManifest().present + '/5'; } catch { return 'missing'; } })(),
+                    knowledge: (() => { try { return getKnowledge().getSummary(); } catch { return 'missing'; } })(),
+                },
             };
         }
     },
@@ -1054,6 +1145,8 @@ function getCommandHelp() {
         '🤖 Agent Council': { filter: 'agents' },
         '📚 Skill Hub': { filter: 'skills' },
         '🦞 Clawd Constitution': { filter: 'constitution' },
+        '🦞 Hedge Personas': { filter: 'personas' },
+        '🧠 Knowledge Base': { filter: 'knowledge' },
         '⚙️  System': { filter: 'system' },
     };
 
