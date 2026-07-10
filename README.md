@@ -79,8 +79,8 @@ npm install -g @mawdbotsonsolana/x402-agent
 ```
 
 ```bash
-git clone https://github.com/8bitsats/X402Agent2.0.git
-cd X402Agent2.0
+git clone https://github.com/solizardking/x402-agent.git
+cd x402-agent
 npm install
 cp .env.example .env   # then fill YOUR placeholders — never commit .env
 ```
@@ -288,7 +288,7 @@ public/              dashboard (local server only)
 - **[x402.wtf](https://x402.wtf)** — product hub, chat, models, holder gate  
 - **[x402.org](https://x402.org)** — payment protocol  
 - **[npm package](https://www.npmjs.com/package/@mawdbotsonsolana/x402-agent)**  
-- **[Issues](https://github.com/8bitsats/X402Agent2.0/issues)**  
+- **[Issues](https://github.com/solizardking/x402-agent/issues)**  
 
 ---
 

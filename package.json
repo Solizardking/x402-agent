@@ -67,10 +67,10 @@
   "type": "commonjs",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/8bitsats/X402Agent2.0.git"
+    "url": "git+https://github.com/solizardking/x402-agent.git"
   },
   "bugs": {
-    "url": "https://github.com/8bitsats/X402Agent2.0/issues"
+    "url": "https://github.com/solizardking/x402-agent/issues"
   },
   "homepage": "https://x402.wtf",
   "dependencies": {
