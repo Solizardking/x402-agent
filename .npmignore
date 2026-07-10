@@ -1,0 +1,62 @@
+# npm publish ignore list
+# Keep the package lean — only ship what's needed
+
+# Dev/CI files
+.env
+.env.*
+.git/
+.github/
+.claude/
+.gemini/
+.agent/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Anchor / Rust programs (not needed for the npm package)
+programs/
+Anchor.toml
+target/
+
+# Test files
+test-*.js
+coverage/
+.nyc_output/
+
+# Build artifacts
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Documentation (README.md IS included by default)
+CLOUDFLARE_AI_INTEGRATION.md
+CLOUDFLARE_INTEGRATION_SUMMARY.md
+FINAL_SUMMARY.md
+GOOGLE_A2A_INTEGRATION.md
+PROJECT_SUMMARY.md
+QUICKSTART.md
+UNIFIED_AGENT_SUMMARY.md
+UPGRADE_NOTES.md
+X402_KNOWLEDGE_BASE_SUMMARY.md
+X402_SPL_PUMPFUN_INTEGRATION.md
+
+# Public assets (web server only)
+public/
+
+# Example files
+example-usage.js
+
+# Misc
+*.pem
+*.key
+*.cert
+tmp/
+temp/
+*.tmp
+*.log
+logs/
