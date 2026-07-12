@@ -88,6 +88,7 @@
     "@anthropic-ai/sdk": "^0.65.0",
     "@google-cloud/vertexai": "^1.10.0",
     "@google/genai": "^0.4.0",
+    "@mawdbotsonsolana/x402-agent": "^2.0.0",
     "@solana/spl-token": "^0.4.14",
     "@solana/web3.js": "^1.98.4",
     "axios": "^1.12.2",
