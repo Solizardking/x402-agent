@@ -1,6 +1,6 @@
 {
   "name": "@mawdbotsonsolana/x402-agent",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "X402 Agent — Solana AI agentic engine & vending machine for data/AI tools. No accounts, no API keys: HTTP 402 micropayments. Part of the x402.wtf ecosystem.",
   "main": "lib/index.js",
   "bin": {
@@ -31,6 +31,8 @@
     "test:integration": "node test-integration.js",
     "test:product": "node scripts/test-product-url.js",
     "test:oss": "node scripts/oss-hygiene.js",
+    "test:mall": "node scripts/smoke-mall.js",
+    "test:mall:start": "node scripts/smoke-mall.js --start",
     "test:birdeye": "node -e \"const { birdeye } = require('./lib'); const m = Object.getOwnPropertyNames(Object.getPrototypeOf(birdeye)).filter(n=>n!=='constructor'&&!n.startsWith('_')); console.log('✓ Birdeye V3:', m.length, 'methods'); m.forEach(n=>console.log('  •', n));\"",
     "skills": "node bin/skills",
     "skills:list": "node bin/skills list",

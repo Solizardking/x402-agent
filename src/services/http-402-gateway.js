@@ -366,6 +366,38 @@ class HTTP402Gateway {
   createRouter() {
     const router = express.Router();
 
+    // Front door — hit /api/payment and go
+    router.get('/', (req, res) => {
+      const mint =
+        config.solana?.x402TokenMint ||
+        config.x402?.tokenMint ||
+        '6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump';
+      res.json({
+        name: 'X402 Payment Gateway',
+        protocol: 'HTTP 402',
+        motto: 'payment is the authentication',
+        product: config.product?.url || 'https://x402agent.io',
+        currency: 'X402',
+        token: mint,
+        network: 'solana',
+        prices: this.pricing,
+        payment_methods: ['solana_pay', 'direct_transfer', 'x-payment-signature'],
+        how: {
+          step1: 'GET /api/payment/pricing for rates',
+          step2: 'Call a paid route without payment → receive 402 + challenge',
+          step3: 'Settle X402 on Solana, retry with X-Payment-Signature header',
+          step4: 'POST /api/payment/verify or purchase a session for bulk credits'
+        },
+        endpoints: {
+          pricing: 'GET /api/payment/pricing',
+          stats: 'GET /api/payment/stats',
+          verify: 'POST /api/payment/verify',
+          sessionPurchase: 'POST /api/payment/session/purchase',
+          sessionStatus: 'GET /api/payment/session/:sessionId'
+        }
+      });
+    });
+
     // Public endpoint - pricing information
     router.get('/pricing', (req, res) => {
       res.json({

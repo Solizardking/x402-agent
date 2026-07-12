@@ -125,7 +125,7 @@ x402 --server --port=3000 # HTTP API + dashboard
 
 ```bash
 curl -s http://localhost:3000/health
-# { "status": "healthy", "version": "2.0.0", ... }
+# { "status": "healthy", "version": "2.0.1", ... }
 ```
 
 ---
@@ -266,6 +266,8 @@ OPENROUTER_API_KEY=YOUR_OPENROUTER_API_KEY
 | `npm start` / `npm run cli` | Interactive CLI |
 | `npm run server` | Express API |
 | `npm test` | OSS hygiene + package + skillhub smoke |
+| `npm run test:mall` | HTTP mall smoke (server must be up) |
+| `npm run test:mall:start` | Spawn server + mall smoke |
 | `npm run test:oss` | Secret / ignore / README / skillhub gate |
 | `npm run test:birdeye` | List Birdeye client methods |
 | `npm run skills` / `skills:list` | Skill hub CLI |

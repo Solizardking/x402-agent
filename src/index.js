@@ -112,7 +112,51 @@ app.get('/health', (req, res) => {
       : null,
     constitution: constitution
       ? { present: constitution.present, documentCount: constitution.documentCount }
-      : null
+      : null,
+    mall: '/mall'
+  });
+});
+
+// Mall map — single entry so agents/users can hit x402 and go
+app.get('/mall', (req, res) => {
+  let skillCount = null;
+  try {
+    skillCount = require('./services/skillhub').getManifest().skillCount;
+  } catch {
+    skillCount = null;
+  }
+  res.json({
+    name: 'X402 Mall',
+    motto: 'payment is the authentication',
+    version: require('../package.json').version,
+    product: config.product?.url || 'https://x402agent.io',
+    skills: config.product?.skillsUrl || 'https://skills.x402agent.io',
+    hub: config.product?.hubUrl || 'https://hub.x402agent.io',
+    ecosystem: 'https://x402.wtf',
+    go: {
+      dashboard: '/',
+      health: '/health',
+      skills: '/skills-hub',
+      skillSearch: '/skills-hub/catalog?q=solana',
+      skillUi: '/skillhub/',
+      constitution: '/constitution',
+      laws: '/constitution/laws',
+      pay: '/api/payment',
+      pricing: '/api/payment/pricing',
+      x402: '/x402/info',
+      knowledge: '/x402/knowledge',
+      pumpfun: '/pumpfun/trending',
+      birdeye: `/birdeye/price/So11111111111111111111111111111111111111112`
+    },
+    skillCount,
+    how: [
+      'GET /health — product discovery',
+      'GET /mall — this map',
+      'GET /skills-hub — installable agent skills',
+      'GET /api/payment — HTTP 402 micropayment gateway',
+      'GET /x402/* — token, market, knowledge surfaces',
+      'Open / for the operator dashboard'
+    ]
   });
 });
 
