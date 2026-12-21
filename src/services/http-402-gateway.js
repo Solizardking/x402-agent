@@ -2,84 +2,129 @@
  * HTTP 402 Payment Gateway
  * Implements HTTP 402 Payment Required status with X402 SPL token settlement
  *
- * Based on RFC 7231 - HTTP/1.1 Semantics: 402 Payment Required
- * Extended for crypto micropayments on Solana
+ * Replay protection: a payment signature is spent atomically on first
+ * successful verification and is rejected on every later use.
  */
+
+'use strict';
 
 const express = require('express');
 const crypto = require('crypto');
-const { Connection, PublicKey, Transaction } = require('@solana/web3.js');
-const x402Token = require('./x402-spl-token');
+const { Connection, PublicKey } = require('@solana/web3.js');
 const config = require('../config');
+const {
+  SpentSignatureStore,
+  PaymentReplayError,
+  defaultPersistPath
+} = require('./spent-signature-store');
+const { createFacilitatorClient } = require('./x402-facilitator');
+
+const TOKEN_DECIMALS = Number(process.env.X402_TOKEN_DECIMALS || 6);
+
+function toAtomicAmount(uiAmount, decimals = TOKEN_DECIMALS) {
+  const n = Number(uiAmount);
+  if (!Number.isFinite(n) || n < 0) {
+    throw new Error('Invalid payment amount');
+  }
+  return BigInt(Math.round(n * 10 ** decimals));
+}
+
+function asString(value) {
+  if (!value) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value.toBase58 === 'function') return value.toBase58();
+  if (typeof value.toString === 'function') return value.toString();
+  return String(value);
+}
 
 class HTTP402Gateway {
-  constructor() {
-    this.connection = new Connection(config.solana.rpcUrl);
+  constructor(options = {}) {
+    this.connection = options.connection || new Connection(config.solana.rpcUrl);
+    this.mint =
+      options.mint ||
+      config.solana?.x402TokenMint ||
+      config.x402?.tokenMint ||
+      process.env.X402_TOKEN_MINT;
+    this.payTo =
+      options.payTo ||
+      process.env.PAYMENT_GATEWAY_WALLET ||
+      process.env.X402_PAYTO_SOLANA ||
+      config.x402?.agentWallet;
+    this.decimals = options.decimals ?? TOKEN_DECIMALS;
+    this.facilitator =
+      options.facilitator ||
+      createFacilitatorClient({
+        baseUrl: options.facilitatorUrl || config.x402?.facilitatorUrl
+      });
+    this.useFacilitator = options.useFacilitator ?? Boolean(process.env.X402_USE_FACILITATOR);
+    this.resolveTokenAccountOwner =
+      options.resolveTokenAccountOwner || this._resolveTokenAccountOwner.bind(this);
+    this.fetchTransaction =
+      options.fetchTransaction ||
+      ((signature) =>
+        this.connection.getParsedTransaction(signature, {
+          maxSupportedTransactionVersion: 0
+        }));
 
-    // Get X402 token mint from config
-    const mintAddress = config.solana?.x402TokenMint || config.x402?.tokenMint || '6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump';
-    this.x402Mint = new PublicKey(mintAddress);
+    const persistPath =
+      options.persistPath === undefined ? defaultPersistPath() : options.persistPath;
+    this.spentSignatures =
+      options.spentSignatures || new SpentSignatureStore({ persistPath });
 
-    // Payment challenges (temporary storage, use Redis in production)
     this.challenges = new Map();
-
-    // Pricing for different resources
     this.pricing = {
-      // API endpoints
       '/api/agent/analyze': 0.01,
       '/api/agent/trade': 0.05,
       '/api/agent/council': 0.1,
       '/api/market/data': 0.001,
       '/api/market/advanced': 0.01,
-
-      // AI model access
-      'vertex_ai_gemini_pro': 0.02,
-      'vertex_ai_thinking': 0.05,
-      'openrouter_claude': 0.03,
-
-      // Data resources
-      'historical_data': 0.005,
-      'real_time_feed': 0.01,
-      'premium_analytics': 0.1
+      vertex_ai_gemini_pro: 0.02,
+      vertex_ai_thinking: 0.05,
+      openrouter_claude: 0.03,
+      historical_data: 0.005,
+      real_time_feed: 0.01,
+      premium_analytics: 0.1
     };
-
-    // Verified payments cache (signature -> payment info)
-    this.paymentCache = new Map();
-
-    // Session-based access (for authenticated users)
     this.sessions = new Map();
   }
 
-  /**
-   * Express middleware to require payment for protected routes
-   */
   requirePayment(price) {
     return async (req, res, next) => {
       try {
-        // Check if request includes payment proof
-        const paymentProof = req.headers['x-payment-signature'];
+        const paymentProof =
+          req.headers['x-payment-signature'] ||
+          req.headers['x-payment'] ||
+          req.headers['payment-signature'];
 
         if (!paymentProof) {
-          // No payment - send 402 with payment details
           return this.send402Response(res, price, req.path);
         }
 
-        // Verify payment
-        const isValid = await this.verifyPayment(paymentProof, price);
+        const verification = await this.verifyPayment(paymentProof, price, {
+          mint: this.mint,
+          payTo: this.payTo,
+          consume: true
+        });
 
-        if (!isValid) {
-          return res.status(403).json({
-            error: 'Invalid or insufficient payment',
-            message: 'Payment verification failed'
+        if (!verification.valid) {
+          const status = verification.code === 'PAYMENT_REPLAY' ? 409 : 403;
+          return res.status(status).json({
+            error: verification.code === 'PAYMENT_REPLAY' ? 'Payment replay rejected' : 'Invalid or insufficient payment',
+            code: verification.code || 'PAYMENT_INVALID',
+            message: verification.reason || 'Payment verification failed'
           });
         }
 
-        // Payment verified - allow access
-        console.log(`✅ Payment verified: ${price} X402 for ${req.path}`);
+        req.payment = verification;
         next();
-
       } catch (error) {
-        console.error('Payment verification error:', error);
+        if (error instanceof PaymentReplayError || error.code === 'PAYMENT_REPLAY') {
+          return res.status(409).json({
+            error: 'Payment replay rejected',
+            code: 'PAYMENT_REPLAY',
+            message: error.message
+          });
+        }
         return res.status(500).json({
           error: 'Payment verification error',
           message: error.message
@@ -88,35 +133,30 @@ class HTTP402Gateway {
     };
   }
 
-  /**
-   * Send HTTP 402 Payment Required response
-   */
   send402Response(res, price, resource) {
     const challengeId = this.generateChallengeId();
-    const gateway = process.env.PAYMENT_GATEWAY_WALLET;
+    const gateway = this.payTo;
 
-    // Create payment challenge
     const challenge = {
       challengeId,
       resource,
       price,
       currency: 'X402',
+      mint: this.mint,
       gateway,
       createdAt: Date.now(),
-      expiresAt: Date.now() + 300000, // 5 minutes
+      expiresAt: Date.now() + 300000, // pragma: allowlist secret
       status: 'pending'
     };
 
     this.challenges.set(challengeId, challenge);
 
-    // Clean up expired challenges
     setTimeout(() => {
       if (this.challenges.get(challengeId)?.status === 'pending') {
         this.challenges.delete(challengeId);
       }
-    }, 300000);
+    }, 300000); // pragma: allowlist secret
 
-    // Return 402 with payment instructions
     return res.status(402).json({
       error: 'Payment Required',
       message: `This resource requires payment of ${price} X402 tokens`,
@@ -124,187 +164,257 @@ class HTTP402Gateway {
         challengeId,
         amount: price,
         currency: 'X402',
-        token: config.solana.x402TokenMint,
+        token: this.mint,
+        mint: this.mint,
         recipient: gateway,
+        payTo: gateway,
         network: 'solana',
+        facilitator: config.x402?.facilitatorUrl || 'https://x402.wtf',
         instructions: {
           step1: `Transfer ${price} X402 tokens to ${gateway}`,
           step2: 'Include challengeId in transaction memo',
           step3: 'Retry request with transaction signature in X-Payment-Signature header'
         },
-        solana_pay: this.generateSolanaPayURL(gateway, price, challengeId),
-        qr_code: this.generatePaymentQR(gateway, price, challengeId)
+        solana_pay: this.generateSolanaPayURL(gateway, price, challengeId)
       },
-      docs: 'https://docs.x402.fund/payment-protocol'
+      docs: 'https://x402.org'
     });
   }
 
   /**
-   * Verify payment on Solana
+   * Verify a payment and optionally consume its signature.
+   * Never returns valid=true for an already-spent signature.
    */
-  async verifyPayment(txSignature, expectedAmount) {
+  async verifyPayment(txSignature, expectedAmount, requirements = {}) {
+    const signature = String(txSignature || '').trim();
+    const mint = requirements.mint || this.mint;
+    const payTo = requirements.payTo || this.payTo;
+    const consume = requirements.consume !== false;
+
+    if (!signature) {
+      return { valid: false, code: 'PAYMENT_INVALID', reason: 'Missing payment signature' };
+    }
+
+    if (this.spentSignatures.has(signature)) {
+      return {
+        valid: false,
+        code: 'PAYMENT_REPLAY',
+        reason: `Replay rejected: payment signature already spent (${signature})`,
+        signature
+      };
+    }
+
+    if (!mint || !payTo) {
+      return {
+        valid: false,
+        code: 'PAYMENT_INVALID',
+        reason: 'Gateway mint and payTo must be configured'
+      };
+    }
+
     try {
-      // Check cache first
-      const cached = this.paymentCache.get(txSignature);
-      if (cached && cached.amount >= expectedAmount) {
-        return true;
+      if (this.useFacilitator && requirements.paymentPayload && requirements.paymentRequirements) {
+        const facilitated = await this._verifyWithFacilitator(requirements);
+        if (!facilitated.valid) return facilitated;
       }
 
-      // Fetch transaction from Solana
-      const tx = await this.connection.getParsedTransaction(txSignature, {
-        maxSupportedTransactionVersion: 0
-      });
-
+      const tx = await this.fetchTransaction(signature);
       if (!tx || !tx.meta) {
-        return false;
+        return { valid: false, code: 'PAYMENT_INVALID', reason: 'Transaction not found' };
       }
-
-      // Verify transaction succeeded
       if (tx.meta.err) {
-        return false;
+        return { valid: false, code: 'PAYMENT_INVALID', reason: 'Transaction failed on-chain' };
       }
 
-      // Extract X402 transfer details
-      const x402Transfer = this.extractX402Transfer(tx);
-
-      if (!x402Transfer) {
-        return false;
+      const transfer = await this.extractTransfer(tx);
+      if (!transfer) {
+        return { valid: false, code: 'PAYMENT_INVALID', reason: 'No SPL transfer found' };
       }
 
-      // Verify amount
-      if (x402Transfer.amount < expectedAmount) {
-        return false;
+      if (asString(transfer.mint) !== asString(mint)) {
+        return {
+          valid: false,
+          code: 'MINT_MISMATCH',
+          reason: `Mint mismatch: expected ${mint}, got ${transfer.mint}`
+        };
       }
 
-      // Verify recipient is our gateway
-      const gateway = process.env.PAYMENT_GATEWAY_WALLET;
-      if (x402Transfer.recipient !== gateway) {
-        return false;
+      const recipientOwner = transfer.recipientOwner || transfer.recipient;
+      if (asString(recipientOwner) !== asString(payTo) && asString(transfer.recipient) !== asString(payTo)) {
+        return {
+          valid: false,
+          code: 'PAYTO_MISMATCH',
+          reason: `Recipient mismatch: expected payTo ${payTo}`
+        };
       }
 
-      // Cache verified payment
-      this.paymentCache.set(txSignature, {
-        amount: x402Transfer.amount,
-        sender: x402Transfer.sender,
+      const expectedAtomic =
+        requirements.amountAtomic != null
+          ? BigInt(requirements.amountAtomic)
+          : toAtomicAmount(expectedAmount, this.decimals);
+      const paidAtomic = BigInt(transfer.amountAtomic);
+
+      if (paidAtomic !== expectedAtomic) {
+        return {
+          valid: false,
+          code: 'AMOUNT_MISMATCH',
+          reason: `Amount mismatch: expected ${expectedAtomic.toString()}, got ${paidAtomic.toString()}`
+        };
+      }
+
+      const record = {
+        amount: expectedAmount,
+        amountAtomic: paidAtomic.toString(),
+        mint: asString(mint),
+        payTo: asString(payTo),
+        sender: transfer.sender,
+        recipient: recipientOwner,
         timestamp: Date.now()
-      });
+      };
 
-      return true;
+      if (consume) {
+        await this.spentSignatures.claim(signature, record);
+      }
 
+      return { valid: true, signature, ...record };
     } catch (error) {
-      console.error('Payment verification error:', error);
-      return false;
+      if (error instanceof PaymentReplayError || error.code === 'PAYMENT_REPLAY') {
+        return {
+          valid: false,
+          code: 'PAYMENT_REPLAY',
+          reason: error.message,
+          signature
+        };
+      }
+      return { valid: false, code: 'PAYMENT_INVALID', reason: error.message };
     }
   }
 
-  /**
-   * Extract X402 transfer from transaction
-   */
-  extractX402Transfer(tx) {
-    try {
-      const instructions = tx.transaction.message.instructions;
+  async _verifyWithFacilitator(requirements) {
+    const verified = await this.facilitator.verify({
+      x402Version: requirements.x402Version || 1,
+      paymentPayload: requirements.paymentPayload,
+      paymentRequirements: requirements.paymentRequirements
+    });
+    if (!verified.isValid) {
+      return {
+        valid: false,
+        code: 'FACILITATOR_REJECTED',
+        reason: verified.invalidReason || 'Facilitator verify failed'
+      };
+    }
+    return { valid: true };
+  }
 
-      for (const ix of instructions) {
-        if (ix.program === 'spl-token' && ix.parsed?.type === 'transfer') {
-          const info = ix.parsed.info;
+  async extractTransfer(tx) {
+    const instructions = [];
+    const messageIxs = tx.transaction?.message?.instructions || [];
+    instructions.push(...messageIxs);
+    for (const inner of tx.meta?.innerInstructions || []) {
+      instructions.push(...(inner.instructions || []));
+    }
 
-          // Verify it's X402 token
-          if (info.mint === config.solana.x402TokenMint) {
-            return {
-              amount: parseFloat(info.tokenAmount?.uiAmount || 0),
-              sender: info.source,
-              recipient: info.destination
-            };
-          }
+    for (const ix of instructions) {
+      const parsed = ix.parsed;
+      if (!parsed || (parsed.type !== 'transfer' && parsed.type !== 'transferChecked')) {
+        continue;
+      }
+      const info = parsed.info || {};
+      let mint = info.mint || null;
+      const destination = info.destination;
+      const source = info.source;
+      let amountAtomic = info.tokenAmount?.amount;
+      if (amountAtomic == null && info.amount != null && info.tokenAmount == null) {
+        amountAtomic = String(info.amount);
+      }
+      if (amountAtomic == null && info.tokenAmount?.uiAmount != null) {
+        amountAtomic = toAtomicAmount(info.tokenAmount.uiAmount, this.decimals).toString();
+      }
+
+      let recipientOwner = info.destinationOwner || null;
+      if (destination) {
+        const resolved = await this.resolveTokenAccountOwner(destination);
+        if (resolved) {
+          recipientOwner = resolved.owner || recipientOwner;
+          mint = mint || resolved.mint;
         }
       }
 
-      return null;
-    } catch (error) {
-      console.error('Error extracting transfer:', error);
+      if (!mint && source) {
+        const resolvedSource = await this.resolveTokenAccountOwner(source);
+        mint = resolvedSource?.mint || mint;
+      }
+
+      if (!destination || amountAtomic == null || !mint) continue;
+
+      return {
+        mint,
+        amountAtomic: String(amountAtomic),
+        sender: source,
+        recipient: destination,
+        recipientOwner
+      };
+    }
+
+    return null;
+  }
+
+  async _resolveTokenAccountOwner(address) {
+    try {
+      const info = await this.connection.getParsedAccountInfo(new PublicKey(address));
+      const parsed = info?.value?.data?.parsed?.info;
+      if (!parsed) return null;
+      return {
+        owner: parsed.owner,
+        mint: parsed.mint
+      };
+    } catch {
       return null;
     }
   }
 
-  /**
-   * Generate Solana Pay URL for easy payment
-   */
   generateSolanaPayURL(recipient, amount, reference) {
     const params = new URLSearchParams({
-      recipient,
-      amount,
-      'spl-token': config.solana.x402TokenMint,
+      amount: String(amount),
+      'spl-token': this.mint,
       reference,
-      label: 'X402 Fund Payment',
+      label: 'X402 Agent Payment',
       message: `Pay ${amount} X402 for resource access`
     });
-
     return `solana:${recipient}?${params.toString()}`;
   }
 
-  /**
-   * Generate payment QR code data
-   */
-  generatePaymentQR(recipient, amount, reference) {
-    const solanaPayURL = this.generateSolanaPayURL(recipient, amount, reference);
-
-    // In production, generate actual QR code image
-    // For now, return the data URL
-    return {
-      url: solanaPayURL,
-      qr_api: `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(solanaPayURL)}`
-    };
-  }
-
-  /**
-   * Create session after successful payment (for multiple requests)
-   */
   async createSession(paymentSignature, credits) {
     const sessionId = this.generateSessionId();
-
     const session = {
       sessionId,
       paymentSignature,
       credits,
       used: 0,
       createdAt: Date.now(),
-      expiresAt: Date.now() + 3600000, // 1 hour
+      expiresAt: Date.now() + 3600000,
       status: 'active'
     };
-
     this.sessions.set(sessionId, session);
-
-    // Auto-expire session
     setTimeout(() => {
       this.sessions.delete(sessionId);
     }, 3600000);
-
     return sessionId;
   }
 
-  /**
-   * Middleware for session-based access
-   */
   requireSession(costPerRequest) {
     return async (req, res, next) => {
       const sessionId = req.headers['x-session-id'];
-
       if (!sessionId) {
         return res.status(401).json({
           error: 'Session required',
           message: 'Purchase a session to access this resource'
         });
       }
-
       const session = this.sessions.get(sessionId);
-
       if (!session || session.status !== 'active') {
-        return res.status(401).json({
-          error: 'Invalid or expired session'
-        });
+        return res.status(401).json({ error: 'Invalid or expired session' });
       }
-
-      // Check remaining credits
       if (session.used + costPerRequest > session.credits) {
         return res.status(402).json({
           error: 'Insufficient credits',
@@ -312,110 +422,92 @@ class HTTP402Gateway {
           remaining: session.credits - session.used
         });
       }
-
-      // Deduct credits
       session.used += costPerRequest;
-
-      console.log(`📊 Session ${sessionId}: ${session.used}/${session.credits} credits used`);
-
       next();
     };
   }
 
-  /**
-   * Get pricing for resource
-   */
   getPrice(resource) {
-    return this.pricing[resource] || 0.01; // Default 0.01 X402
+    return this.pricing[resource] || 0.01;
   }
 
-  /**
-   * Set custom pricing
-   */
   setPrice(resource, price) {
     this.pricing[resource] = price;
   }
 
-  /**
-   * Get active challenges
-   */
   getChallenges() {
     return Array.from(this.challenges.values());
   }
 
-  /**
-   * Get payment statistics
-   */
   getStats() {
     const sessions = Array.from(this.sessions.values());
     const activeSessions = sessions.filter(s => s.status === 'active');
-
     return {
-      totalPayments: this.paymentCache.size,
+      totalPayments: this.spentSignatures.size(),
+      spentSignatures: this.spentSignatures.size(),
       activeSessions: activeSessions.length,
       totalSessions: sessions.length,
-      totalRevenue: sessions.reduce((sum, s) => sum + s.credits, 0),
-      pendingChallenges: Array.from(this.challenges.values())
-        .filter(c => c.status === 'pending').length
+      pendingChallenges: Array.from(this.challenges.values()).filter(c => c.status === 'pending')
+        .length
     };
   }
 
-  /**
-   * Express router with 402-protected endpoints
-   */
   createRouter() {
     const router = express.Router();
 
-    // Front door — hit /api/payment and go
     router.get('/', (req, res) => {
-      const mint =
-        config.solana?.x402TokenMint ||
-        config.x402?.tokenMint ||
-        '6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump';
       res.json({
         name: 'X402 Payment Gateway',
         protocol: 'HTTP 402',
         motto: 'payment is the authentication',
         product: config.product?.url || 'https://x402agent.io',
         currency: 'X402',
-        token: mint,
+        token: this.mint,
+        mint: this.mint,
+        payTo: this.payTo,
         network: 'solana',
+        facilitator: config.x402?.facilitatorUrl || 'https://x402.wtf',
         prices: this.pricing,
-        payment_methods: ['solana_pay', 'direct_transfer', 'x-payment-signature'],
-        how: {
-          step1: 'GET /api/payment/pricing for rates',
-          step2: 'Call a paid route without payment → receive 402 + challenge',
-          step3: 'Settle X402 on Solana, retry with X-Payment-Signature header',
-          step4: 'POST /api/payment/verify or purchase a session for bulk credits'
-        },
+        payment_methods: ['solana_pay', 'direct_transfer', 'x-payment-signature', 'x402-facilitator'],
         endpoints: {
           pricing: 'GET /api/payment/pricing',
           stats: 'GET /api/payment/stats',
           verify: 'POST /api/payment/verify',
           sessionPurchase: 'POST /api/payment/session/purchase',
-          sessionStatus: 'GET /api/payment/session/:sessionId'
+          sessionStatus: 'GET /api/payment/session/:sessionId',
+          facilitator: 'GET /api/payment/facilitator'
         }
       });
     });
 
-    // Public endpoint - pricing information
     router.get('/pricing', (req, res) => {
       res.json({
         currency: 'X402',
-        token: config.solana.x402TokenMint,
+        token: this.mint,
+        mint: this.mint,
+        payTo: this.payTo,
         network: 'solana',
         prices: this.pricing,
         payment_methods: ['solana_pay', 'direct_transfer']
       });
     });
 
-    // Purchase session (bulk credits)
+    router.get('/facilitator', async (req, res) => {
+      try {
+        const [discovery, supported] = await Promise.all([
+          this.facilitator.discover(),
+          this.facilitator.supported()
+        ]);
+        res.json({ discovery, supported });
+      } catch (error) {
+        res.status(502).json({ error: error.message });
+      }
+    });
+
     router.post('/session/purchase', this.requirePayment(1.0), async (req, res) => {
       const { credits } = req.body;
       const paymentSig = req.headers['x-payment-signature'];
-
       const sessionId = await this.createSession(paymentSig, credits);
-
       res.json({
         success: true,
         sessionId,
@@ -424,14 +516,11 @@ class HTTP402Gateway {
       });
     });
 
-    // Check session status
     router.get('/session/:sessionId', (req, res) => {
       const session = this.sessions.get(req.params.sessionId);
-
       if (!session) {
         return res.status(404).json({ error: 'Session not found' });
       }
-
       res.json({
         sessionId: session.sessionId,
         credits: session.credits,
@@ -442,28 +531,23 @@ class HTTP402Gateway {
       });
     });
 
-    // Verify payment
     router.post('/verify', async (req, res) => {
-      const { signature, expectedAmount } = req.body;
-
-      const isValid = await this.verifyPayment(signature, expectedAmount);
-
-      res.json({
-        valid: isValid,
-        signature,
-        amount: expectedAmount
+      const { signature, expectedAmount, mint, payTo, consume } = req.body || {};
+      const result = await this.verifyPayment(signature, expectedAmount, {
+        mint: mint || this.mint,
+        payTo: payTo || this.payTo,
+        consume: consume !== false
       });
+      const status = result.valid ? 200 : result.code === 'PAYMENT_REPLAY' ? 409 : 403;
+      res.status(status).json(result);
     });
 
-    // Gateway statistics
     router.get('/stats', (req, res) => {
       res.json(this.getStats());
     });
 
     return router;
   }
-
-  // Utility methods
 
   generateChallengeId() {
     return `challenge_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
@@ -474,4 +558,9 @@ class HTTP402Gateway {
   }
 }
 
-module.exports = new HTTP402Gateway();
+const gateway = new HTTP402Gateway();
+
+module.exports = gateway;
+module.exports.HTTP402Gateway = HTTP402Gateway;
+module.exports.PaymentReplayError = PaymentReplayError;
+module.exports.toAtomicAmount = toAtomicAmount;

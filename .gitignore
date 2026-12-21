@@ -85,7 +85,10 @@ temp/
 dump/
 private/
 
-# Skill hub (injected from skillhub-main / skills.x402.wtf)
+# Replay ledger (runtime)
+data/spent-signatures.json
+
+# Skill hub (optional local catalog)
 skillhub/node_modules/
 skillhub/**/node_modules/
 skillhub/**/target/

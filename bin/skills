@@ -1,14 +1,22 @@
 #!/usr/bin/env node
 /**
  * X402Agent → Skill Hub CLI shim
- * Delegates to skillhub/bin/skills.mjs (558 skills · skills.x402.wtf)
+ * Delegates to skillhub/bin/skills.mjs when the local catalog is present.
  */
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
 const hubCli = path.resolve(__dirname, '../skillhub/bin/skills.mjs');
+if (!fs.existsSync(hubCli)) {
+  console.error('Local skillhub/ is not present in this checkout.');
+  console.error('Browse the live catalog: https://skills.x402agent.io');
+  console.error('Hub portal: https://hub.x402agent.io');
+  process.exit(1);
+}
+
 const result = spawnSync(process.execPath, [hubCli, ...process.argv.slice(2)], {
   stdio: 'inherit',
   cwd: path.resolve(__dirname, '../skillhub')

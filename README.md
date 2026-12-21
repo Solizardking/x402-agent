@@ -118,13 +118,13 @@ x402                      # interactive REPL + boot animation
 x402 --no-animation
 x402 price So11111111111111111111111111111111111111112
 x402 trending
-x402 --server --port=3000 # HTTP API + dashboard
+x402 --server --port=3000 # HTTP API + dashboard <!-- pragma: allowlist secret -->
 ```
 
 ### Health
 
 ```bash
-curl -s http://localhost:3000/health
+curl -s http://localhost:3000/health <!-- pragma: allowlist secret -->
 # { "status": "healthy", "version": "2.0.1", ... }
 ```
 
@@ -137,7 +137,7 @@ curl -s http://localhost:3000/health
 │  🧠 Multi-provider AI     Gemini · OpenAI · Claude · Grok   │
 │  📊 Birdeye V3            50+ market / wallet / OHLCV APIs  │
 │  💳 HTTP 402 gateway      Micropayments as auth             │
-│  🪙 X402 + Pump.fun       Token / SPL / holder flows        │
+│  🪙 X402 SPL              Token / holder flows              │
 │  ⚡ Solana services       RPC · Jupiter · portfolio         │
 │  📚 Skill Hub             558 skills · skills.x402agent.io  │
 │  🖥️  CLI + Express        65+ commands · dashboard          │
@@ -181,54 +181,59 @@ HTTP: `GET /constitution` · `/constitution/laws` · `/constitution/soul?raw=1`
 
 ---
 
-## Skill Hub (injected)
+## Skill Hub
 
-This repo embeds the full **[Skill Hub](https://skills.x402agent.io)** under `skillhub/` —
-**558** installable `SKILL.md` playbooks (Solana, Google, NVIDIA, pump, agents, …),
-catalog builder, scanner, on-chain registry hooks, and static site.
-Live surfaces: [skills.x402agent.io](https://skills.x402agent.io) · [hub.x402agent.io](https://hub.x402agent.io).
+The live catalog is **[skills.x402agent.io](https://skills.x402agent.io)** with the
+portal at **[hub.x402agent.io](https://hub.x402agent.io)**. A local `skillhub/`
+tree is optional; this checkout does not require it. When the directory is
+absent, `x402.skillhub.getManifest()` still returns the live URLs.
 
-| Piece | Path |
-|-------|------|
-| Catalog | [`skillhub/catalog.json`](./skillhub/catalog.json) |
-| Installer CLI | [`skillhub/bin/skills.mjs`](./skillhub/bin/skills.mjs) · root `bin/skills` |
-| Skill sources | `skillhub/skills/**/SKILL.md` |
-| Public site / API | `skillhub/public/` |
+| Piece | Location |
+|-------|----------|
 | Live catalog | [skills.x402agent.io](https://skills.x402agent.io) |
 | Hub portal | [hub.x402agent.io](https://hub.x402agent.io) |
-
-```bash
-# List skills
-npm run skills:list
-# or
-node bin/skills list
-node bin/skills list --json | head
-
-# Install into your agent root
-node bin/skills install solana-dev magicblock --force
-node bin/skills install --claude
-node bin/skills install --all --target ~/.agents/skills
-
-# Rebuild catalog (from skillhub/)
-npm run skills:build
-```
-
-Programmatic:
+| Local catalog (optional) | `skillhub/catalog.json` when injected |
+| CLI shim | `bin/skills` (requires local `skillhub/` when installing) |
 
 ```js
 const x402 = require('@mawdbotsonsolana/x402-agent');
 const hub = x402.skillhub.getManifest();
-console.log(hub.skillCount, hub.hub, hub.portal);
-// 558 https://skills.x402agent.io https://hub.x402agent.io
-const hits = x402.skillhub.searchSkills('magicblock');
+console.log(hub.hub, hub.portal, hub.local);
 ```
 
 HTTP (with `npm run server`):
 
-- `GET /skills-hub` — manifest (`hub` = skills.x402agent.io, `portal` = hub.x402agent.io)  
-- `GET /skills-hub/catalog?q=solana` — search  
-- `GET /skills-hub/skill/solana-dev` — metadata (`?full=1` → markdown)  
+- `GET /skills-hub` — manifest (`hub` = skills.x402agent.io, `portal` = hub.x402agent.io)
+- `GET /skills-hub/catalog?q=solana` — search (empty when no local catalog)
 - `GET /skillhub/` — static hub UI (when `skillhub/public` is present)
+
+---
+
+## Facilitator (`https://x402.wtf`)
+
+Set `X402_FACILITATOR_URL` (default `https://x402.wtf`). The client discovers
+`GET /.well-known/x402-facilitator` and `GET /supported`, then calls
+`POST /verify` and `POST /settle`. Prepaid vouchers use `GET /api/z402/policy`
+and `POST /api/z402/vouchers/verify`.
+
+```js
+const { createFacilitatorClient } = require('@mawdbotsonsolana/x402-agent');
+const facilitator = createFacilitatorClient();
+await facilitator.discover();
+await facilitator.supported();
+```
+
+HTTP 402 signatures are single-use. A reused `X-Payment-Signature` is rejected
+as a replay, including after process restart when `X402_SPENT_SIGNATURES_PATH`
+is set.
+
+A2A payments follow `a2a-x402`: `payment-required` → `payment-submitted` →
+`payment-completed`.
+
+The Anchor escrow program lives in `programs/x402-settlement`. Its program ID
+is a documented local/devnet placeholder — see
+[`programs/x402-settlement/PROGRAM_ID.md`](./programs/x402-settlement/PROGRAM_ID.md).
+This repository does not deploy to mainnet.
 
 ---
 
@@ -265,7 +270,9 @@ OPENROUTER_API_KEY=YOUR_OPENROUTER_API_KEY
 |---------|---------|
 | `npm start` / `npm run cli` | Interactive CLI |
 | `npm run server` | Express API |
-| `npm test` | OSS hygiene + package + skillhub smoke |
+| `npm test` | OSS hygiene + unit tests + package smoke |
+| `npm run test:unit` | Replay, A2A x402, facilitator, settlement client |
+| `npm run test:anchor` | Rust escrow invariant tests |
 | `npm run test:mall` | HTTP mall smoke (server must be up) |
 | `npm run test:mall:start` | Spawn server + mall smoke |
 | `npm run test:oss` | Secret / ignore / README / skillhub gate |

@@ -198,7 +198,7 @@ X-Session-ID: session_123...
      title: "Increase Max Position Size to 12%",
      action: "adjust_position_sizing",
      params: { maxPositionSize: 12, kellyMultiplier: 0.5 },
-     stake: 1000  // 1000 X402
+     stake: 1000  // 1000 X402 <!-- pragma: allowlist secret -->
    });
    ```
 
@@ -235,7 +235,7 @@ Proposals are evaluated across multiple dimensions:
 
 ### On-Chain Escrow
 
-**Program ID**: `X402111111111111111111111111111111111111111`
+**Program ID**: `5Mi7LFxXL9FasntJNPvxD1KyN2UTbKsPw9CddWyFAmeT` (local/devnet placeholder; override with `X402_SETTLEMENT_PROGRAM_ID`)
 
 #### Create Escrow
 
@@ -308,7 +308,7 @@ Cloudflare Stream video embedded in dashboard:
 npm start
 
 # Open browser
-http://localhost:3000
+http://localhost:3000 <!-- pragma: allowlist secret -->
 ```
 
 ---
@@ -352,7 +352,7 @@ anchor build
 anchor deploy --provider.cluster devnet
 
 # Or use existing program
-# X402111111111111111111111111111111111111111
+# 5Mi7LFxXL9FasntJNPvxD1KyN2UTbKsPw9CddWyFAmeT
 ```
 
 ### 4. Start Server
@@ -365,7 +365,7 @@ npm start
 
 ```bash
 # Login with wallet
-curl -X POST http://localhost:3000/auth/login \
+curl -X POST http://localhost:3000/auth/login \ <!-- pragma: allowlist secret -->
   -H "Content-Type: application/json" \
   -d '{
     "walletAddress": "YOUR_WALLET",
@@ -374,7 +374,7 @@ curl -X POST http://localhost:3000/auth/login \
   }'
 
 # Analyze investment
-curl -X POST http://localhost:3000/api/council/analyze \
+curl -X POST http://localhost:3000/api/council/analyze \ <!-- pragma: allowlist secret -->
   -H "Content-Type: application/json" \
   -H "X-Session-Token: YOUR_SESSION_TOKEN" \
   -d '{
@@ -383,7 +383,7 @@ curl -X POST http://localhost:3000/api/council/analyze \
     "tokenName": "Solana",
     "currentPrice": 150,
     "marketCap": 70000000000,
-    "volume24h": 2500000000,
+    "volume24h": 2500000000, <!-- pragma: allowlist secret -->
     "holderCount": 2000000,
     "category": "Layer 1"
   }'

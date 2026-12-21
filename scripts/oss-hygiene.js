@@ -235,26 +235,32 @@ function checkReadme() {
 }
 
 function checkSkillhub() {
-  if (!fs.existsSync('skillhub/catalog.json') || !fs.existsSync('skillhub/bin/skills.mjs')) {
-    fail('skillhub injection missing (catalog.json / bin/skills.mjs)');
-    return;
-  }
-  try {
-    const catalog = JSON.parse(fs.readFileSync('skillhub/catalog.json', 'utf8'));
-    if (!Array.isArray(catalog) || catalog.length < 100) {
-      fail(`skillhub catalog too small: ${catalog?.length}`);
-    } else {
-      ok(`skillhub catalog has ${catalog.length} skills`);
+  const localPresent =
+    fs.existsSync('skillhub/catalog.json') && fs.existsSync('skillhub/bin/skills.mjs');
+  if (!localPresent) {
+    ok('local skillhub/ catalog absent — live URLs remain documented');
+  } else {
+    try {
+      const catalog = JSON.parse(fs.readFileSync('skillhub/catalog.json', 'utf8'));
+      if (!Array.isArray(catalog) || catalog.length < 100) {
+        fail(`skillhub catalog too small: ${catalog?.length}`);
+      } else {
+        ok(`skillhub catalog has ${catalog.length} skills`);
+      }
+    } catch (e) {
+      fail(`skillhub catalog unreadable: ${e.message}`);
     }
-  } catch (e) {
-    fail(`skillhub catalog unreadable: ${e.message}`);
   }
-  // Bridge service
   try {
     const hub = require(path.join(ROOT, 'src/services/skillhub'));
     const m = hub.getManifest();
-    if (m.skillCount < 100) fail('skillhub service skillCount low');
-    else ok(`skillhub service OK (${m.skillCount} skills → ${m.hub})`);
+    if (!m.hub || !String(m.hub).includes('skills.x402agent.io')) {
+      fail('skillhub service missing live catalog URL');
+    } else if (localPresent && m.skillCount < 100) {
+      fail('skillhub service skillCount low');
+    } else {
+      ok(`skillhub service OK (${m.skillCount} skills → ${m.hub})`);
+    }
   } catch (e) {
     fail(`skillhub service: ${e.message}`);
   }

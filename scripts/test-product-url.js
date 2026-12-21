@@ -60,7 +60,12 @@ const skillhub = require(skillhubPath);
 const manifest = skillhub.getManifest();
 assert.strictEqual(manifest.hub, 'https://skills.x402agent.io');
 assert.strictEqual(manifest.portal, 'https://hub.x402agent.io');
-assert.ok(manifest.skillCount >= 100, 'skillCount must be real catalog size');
+if (manifest.local) {
+  assert.ok(manifest.skillCount >= 100, 'skillCount must be real catalog size');
+} else {
+  assert.strictEqual(manifest.skillCount, 0);
+  assert.ok(String(manifest.endpoints.catalogApi).includes('skills.x402agent.io'));
+}
 
 // Override path: env wins
 process.env.PRODUCT_URL = 'https://staging.example.com/';
