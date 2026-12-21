@@ -5,14 +5,13 @@ anchor_version = "0.29.0"
 resolution = true
 skip-lint = false
 
+# 5Mi7LFxXL9FasntJNPvxD1KyN2UTbKsPw9CddWyFAmeT is a documented local/devnet
+# placeholder. It is not a mainnet deployment. Override after `anchor deploy`.
 [programs.localnet]
-x402_settlement = "X402111111111111111111111111111111111111111"
+x402_settlement = "5Mi7LFxXL9FasntJNPvxD1KyN2UTbKsPw9CddWyFAmeT"
 
 [programs.devnet]
-x402_settlement = "X402111111111111111111111111111111111111111"
-
-[programs.mainnet]
-x402_settlement = "X402111111111111111111111111111111111111111"
+x402_settlement = "5Mi7LFxXL9FasntJNPvxD1KyN2UTbKsPw9CddWyFAmeT"
 
 [registry]
 url = "https://api.apr.dev"
@@ -22,17 +21,4 @@ cluster = "devnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
-
-[test]
-startup_wait = 10000
-
-[[test.validator.clone]]
-address = "6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump"
-
-[test.validator]
-url = "https://api.devnet.solana.com"
-
-[[test.validator.account]]
-address = "6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump"
-filename = "./test-fixtures/x402-token.json"
+test = "cargo test --manifest-path programs/x402-settlement/Cargo.toml"

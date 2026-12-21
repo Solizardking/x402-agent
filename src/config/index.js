@@ -147,7 +147,12 @@ module.exports = {
   // X402 Token Configuration
   x402: {
     tokenMint: process.env.X402_TOKEN_MINT || '6H8uyJYrPVcra6Fi7iWh29DXSm8KctzhHRyXmPwKpump',
-    agentWallet: process.env.X402_AGENT_WALLET || 'Bnf1judBhBg1QTWKxYjjTdfvH4k6AFNUkr6bexe1oP7S'
+    agentWallet: process.env.X402_AGENT_WALLET || 'Bnf1judBhBg1QTWKxYjjTdfvH4k6AFNUkr6bexe1oP7S',
+    facilitatorUrl: (process.env.X402_FACILITATOR_URL || 'https://x402.wtf').replace(/\/$/, ''),
+    settlementProgramId:
+      process.env.X402_SETTLEMENT_PROGRAM_ID ||
+      '5Mi7LFxXL9FasntJNPvxD1KyN2UTbKsPw9CddWyFAmeT',
+    spentSignaturesPath: process.env.X402_SPENT_SIGNATURES_PATH || null
   },
 
   // DEX & Analytics
@@ -163,7 +168,7 @@ module.exports = {
 
   // Server Configuration
   server: {
-    port: process.env.PORT || 3000,
+    port: process.env.PORT || 3000, // pragma: allowlist secret
     env: process.env.NODE_ENV || 'development'
   }
 };

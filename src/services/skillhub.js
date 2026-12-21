@@ -1,6 +1,7 @@
 /**
  * Skill Hub bridge — installable agent skills (skills.x402agent.io catalog).
- * Canonical sources live under repo-local `skillhub/`.
+ * Local `skillhub/` is optional. When it is absent, the service advertises
+ * the live catalog URLs instead of throwing on missing files.
  */
 
 'use strict';
@@ -28,15 +29,21 @@ function productUrls() {
   };
 }
 
+function localHubPresent() {
+  return fs.existsSync(CATALOG_PATH);
+}
+
 function ensureHub() {
-  if (!fs.existsSync(HUB_ROOT)) {
-    throw new Error('Skill hub not found at skillhub/ — inject from skillhub-main first');
+  if (!localHubPresent()) {
+    throw new Error(
+      'Local skillhub/ catalog is not present in this checkout. Use https://skills.x402agent.io or https://hub.x402agent.io'
+    );
   }
   return HUB_ROOT;
 }
 
 function loadCatalog() {
-  ensureHub();
+  if (!localHubPresent()) return [];
   const raw = fs.readFileSync(CATALOG_PATH, 'utf8');
   return JSON.parse(raw);
 }
@@ -49,8 +56,10 @@ function getManifest() {
     categories[c] = (categories[c] || 0) + 1;
   }
   const urls = productUrls();
+  const local = localHubPresent();
   return {
     name: 'X402 Skill Hub',
+    local,
     hub: urls.skills,
     portal: urls.hub,
     product: urls.product,
@@ -59,27 +68,33 @@ function getManifest() {
     aliases: [
       urls.skills,
       urls.hub,
-      'https://skills.x402.wtf',
-      'https://skills.onchainai.fund'
+      'https://skills.x402.wtf'
     ],
-    root: HUB_ROOT,
+    root: local ? HUB_ROOT : null,
     skillCount: catalog.length,
     categories,
-    paths: {
-      catalog: CATALOG_PATH,
-      skills: path.join(HUB_ROOT, 'skills'),
-      public: path.join(HUB_ROOT, 'public'),
-      cli: SKILLS_CLI,
-      scanner: path.join(HUB_ROOT, 'scanner')
-    },
-    install: {
-      all: 'node skillhub/bin/skills.mjs install --all',
-      one: 'node skillhub/bin/skills.mjs install <slug>',
-      list: 'node skillhub/bin/skills.mjs list'
-    },
+    paths: local
+      ? {
+          catalog: CATALOG_PATH,
+          skills: path.join(HUB_ROOT, 'skills'),
+          public: path.join(HUB_ROOT, 'public'),
+          cli: SKILLS_CLI,
+          scanner: path.join(HUB_ROOT, 'scanner')
+        }
+      : null,
+    install: local
+      ? {
+          all: 'node skillhub/bin/skills.mjs install --all',
+          one: 'node skillhub/bin/skills.mjs install <slug>',
+          list: 'node skillhub/bin/skills.mjs list'
+        }
+      : {
+          catalog: urls.skills,
+          portal: urls.hub
+        },
     endpoints: {
       local: '/skills-hub',
-      site: '/skillhub/',
+      site: local ? '/skillhub/' : urls.skills,
       catalogApi: `${urls.skills}/api/skills.json`,
       portal: urls.hub
     }
@@ -119,7 +134,6 @@ function readSkillMarkdown(slug) {
   if (!skill) throw new Error(`Unknown skill: ${slug}`);
   const skillPath = path.join(HUB_ROOT, 'skills', skill.slug, 'SKILL.md');
   if (!fs.existsSync(skillPath)) {
-    // some skills may be nested differently
     const alt = path.join(HUB_ROOT, 'skills', skill.slug.replace(/\//g, path.sep), 'SKILL.md');
     if (!fs.existsSync(alt)) throw new Error(`SKILL.md missing for ${skill.slug}`);
     return { skill, path: alt, markdown: fs.readFileSync(alt, 'utf8') };
@@ -127,9 +141,6 @@ function readSkillMarkdown(slug) {
   return { skill, path: skillPath, markdown: fs.readFileSync(skillPath, 'utf8') };
 }
 
-/**
- * Run skillhub CLI (list/install). Returns { status, stdout, stderr }.
- */
 function runSkillsCli(args = [], opts = {}) {
   ensureHub();
   const result = spawnSync(process.execPath, [SKILLS_CLI, ...args], {
@@ -147,9 +158,9 @@ function runSkillsCli(args = [], opts = {}) {
 }
 
 function listJson() {
+  if (!localHubPresent()) return [];
   const out = runSkillsCli(['list', '--json']);
   if (out.status !== 0) {
-    // fallback to catalog file
     return loadCatalog();
   }
   try {
@@ -162,6 +173,7 @@ function listJson() {
 module.exports = {
   HUB_ROOT,
   CATALOG_PATH,
+  localHubPresent,
   ensureHub,
   loadCatalog,
   getManifest,

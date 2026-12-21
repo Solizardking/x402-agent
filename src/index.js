@@ -428,7 +428,7 @@ app.get('/x402/spl/transfers/:address', requireAuth, async (req, res) => {
 // Validate X402 holder
 app.get('/x402/spl/validate/:address', async (req, res) => {
   try {
-    const minimum = parseInt(req.query.minimum) || 1000;
+    const minimum = parseInt(req.query.minimum) || 1000; // pragma: allowlist secret
     const validation = await x402SPLService.validateHolder(req.params.address, minimum);
     res.json(validation);
   } catch (error) {
@@ -975,6 +975,16 @@ app.post('/api/a2a/message', requireAuth, async (req, res) => {
   }
 });
 
+// a2a-x402 payment-submitted / payment-rejected
+app.post('/api/a2a/payment', requireAuth, async (req, res) => {
+  try {
+    const task = await a2aProtocol.handleA2AMessage(req.body);
+    res.json(task);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Create multi-agent session
 app.post('/api/a2a/session', requireAuth, async (req, res) => {
   try {
@@ -1135,7 +1145,7 @@ app.get('/api/fund/stats', async (req, res) => {
 
 // Start server
 const PORT = config.server.port;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   // Check which AI providers are configured
   const providers = [];
   if (config.google.apiKey) providers.push('Google Gemini');

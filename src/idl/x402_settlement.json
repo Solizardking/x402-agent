@@ -1,0 +1,144 @@
+{
+  "version": "0.1.0",
+  "name": "x402_settlement",
+  "instructions": [
+    {
+      "name": "initialize",
+      "accounts": [
+        { "name": "settlementState", "isMut": true, "isSigner": false },
+        { "name": "authority", "isMut": true, "isSigner": true },
+        { "name": "systemProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": [{ "name": "facilitator", "type": "publicKey" }]
+    },
+    {
+      "name": "createEscrow",
+      "accounts": [
+        { "name": "escrow", "isMut": true, "isSigner": false },
+        { "name": "sender", "isMut": true, "isSigner": true },
+        { "name": "mint", "isMut": false, "isSigner": false },
+        { "name": "senderToken", "isMut": true, "isSigner": false },
+        { "name": "escrowToken", "isMut": true, "isSigner": false },
+        { "name": "settlementState", "isMut": true, "isSigner": false },
+        { "name": "tokenProgram", "isMut": false, "isSigner": false },
+        { "name": "systemProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": [
+        { "name": "nonce", "type": "u64" },
+        { "name": "amount", "type": "u64" },
+        { "name": "recipient", "type": "publicKey" },
+        { "name": "conditionHash", "type": { "array": ["u8", 32] } },
+        { "name": "expiresAt", "type": "i64" },
+        { "name": "arbiter", "type": "publicKey" },
+        { "name": "facilitator", "type": "publicKey" }
+      ]
+    },
+    {
+      "name": "releaseEscrow",
+      "accounts": [
+        { "name": "escrow", "isMut": true, "isSigner": false },
+        { "name": "authority", "isMut": false, "isSigner": true },
+        { "name": "escrowToken", "isMut": true, "isSigner": false },
+        { "name": "recipientToken", "isMut": true, "isSigner": false },
+        { "name": "treasuryToken", "isMut": true, "isSigner": false },
+        { "name": "settlementState", "isMut": false, "isSigner": false },
+        { "name": "tokenProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": [{ "name": "preimage", "type": "bytes" }]
+    },
+    {
+      "name": "refundEscrow",
+      "accounts": [
+        { "name": "escrow", "isMut": true, "isSigner": false },
+        { "name": "crank", "isMut": false, "isSigner": true },
+        { "name": "senderToken", "isMut": true, "isSigner": false },
+        { "name": "escrowToken", "isMut": true, "isSigner": false },
+        { "name": "tokenProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": []
+    },
+    {
+      "name": "recordPayment",
+      "accounts": [
+        { "name": "paymentRecord", "isMut": true, "isSigner": false },
+        { "name": "authority", "isMut": true, "isSigner": true },
+        { "name": "settlementState", "isMut": true, "isSigner": false },
+        { "name": "systemProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": [
+        { "name": "nonce", "type": { "array": ["u8", 32] } },
+        { "name": "fromAgent", "type": "publicKey" },
+        { "name": "toAgent", "type": "publicKey" },
+        { "name": "amount", "type": "u64" },
+        { "name": "resourceType", "type": "string" }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "SettlementState",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "authority", "type": "publicKey" },
+          { "name": "facilitator", "type": "publicKey" },
+          { "name": "totalEscrows", "type": "u64" },
+          { "name": "totalVolume", "type": "u64" },
+          { "name": "feeRate", "type": "u16" }
+        ]
+      }
+    },
+    {
+      "name": "Escrow",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "sender", "type": "publicKey" },
+          { "name": "recipient", "type": "publicKey" },
+          { "name": "mint", "type": "publicKey" },
+          { "name": "arbiter", "type": "publicKey" },
+          { "name": "facilitator", "type": "publicKey" },
+          { "name": "amount", "type": "u64" },
+          { "name": "conditionHash", "type": { "array": ["u8", 32] } },
+          { "name": "status", "type": "u8" },
+          { "name": "createdAt", "type": "i64" },
+          { "name": "expiresAt", "type": "i64" },
+          { "name": "releasedAt", "type": "i64" },
+          { "name": "nonce", "type": "u64" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    },
+    {
+      "name": "PaymentRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "fromAgent", "type": "publicKey" },
+          { "name": "toAgent", "type": "publicKey" },
+          { "name": "amount", "type": "u64" },
+          { "name": "resourceType", "type": "string" },
+          { "name": "timestamp", "type": "i64" },
+          { "name": "nonce", "type": { "array": ["u8", 32] } },
+          { "name": "recorder", "type": "publicKey" }
+        ]
+      }
+    }
+  ],
+  "errors": [
+    { "code": 6000, "name": "EscrowAlreadyProcessed", "msg": "Escrow has already been processed" },
+    { "code": 6001, "name": "ConditionsNotMet", "msg": "Escrow conditions not met" },
+    { "code": 6002, "name": "UnauthorizedRelease", "msg": "Signer is not authorized to release this escrow" },
+    { "code": 6003, "name": "InvalidRecipient", "msg": "Recipient token account owner must equal escrow.recipient" },
+    { "code": 6004, "name": "InvalidMint", "msg": "Token mint does not match escrow.mint" },
+    { "code": 6005, "name": "InvalidRefundDestination", "msg": "Refund destination must be owned by escrow.sender" },
+    { "code": 6006, "name": "RefundTooEarly", "msg": "Refund is only allowed after escrow.expires_at" },
+    { "code": 6007, "name": "UnauthorizedRecorder", "msg": "Only the protocol authority or facilitator may record payments" },
+    { "code": 6008, "name": "ConservationViolation", "msg": "Amount conservation violated" }
+  ],
+  "metadata": {
+    "address": "5Mi7LFxXL9FasntJNPvxD1KyN2UTbKsPw9CddWyFAmeT",
+    "placeholder": true,
+    "note": "Local/devnet placeholder program ID. Override with X402_SETTLEMENT_PROGRAM_ID after deploy."
+  }
+}
